@@ -1013,7 +1013,7 @@ select#evCal,select#qCal,select#anCal,select#annCal{font-weight:700}
       <label class="f">반복<select id="evRepeat">
         <option value="none">반복 없음</option><option value="daily">매일</option><option value="weekdays">평일 (월~금)</option>
         <option value="weekly">매주 (요일 고르기)</option><option value="monthly">매월 같은 날짜</option><option value="monthlyNth">매월 ○번째 ○요일</option>
-        <option value="yearly">매년</option><option value="custom">원래 반복 규칙 그대로</option></select></label>
+        <option value="yearly">매년</option><option value="yearlyLunar">매년 (음력 같은 날)</option><option value="custom">원래 반복 규칙 그대로</option></select></label>
       <label class="f" data-rp>몇 번마다<input type="number" id="evInterval" min="1" max="99" value="1" inputmode="numeric" aria-describedby="evRuleText"></label>
       <div class="f w" data-rpw>요일<div class="dayset" id="evDays" style="margin-top:5px"></div></div>
       <label class="f" data-rp>반복 끝나는 날<input type="date" id="evUntil"></label>
@@ -1370,7 +1370,8 @@ const Hol = {
 /* 반복 규칙 (RFC 5545 RRULE에서 자주 쓰는 부분)
    repeat: none|daily|weekly|monthly|yearly · interval: 몇 번마다 · byday: 매주 요일[0-6]
    nth: {n,d} 매월/매년 n번째 d요일(n=-1 마지막) · bymonthday: [1..31, -1=말일] · bymonth: [1..12]
-   until: 끝나는 날 · count: 횟수 · exdates: 빠지는 회차의 시작일 */
+   until: 끝나는 날 · count: 횟수 · exdates: 빠지는 회차의 시작일
+   lunar: 매년 반복을 첫 날짜의 음력 월·일로 계산 (date·exdates는 양력) */
 const monIdx = s => (+s.slice(0,4))*12 + (+s.slice(5,7)) - 1;
 const weekMon = s => { const d = parse(s); d.setDate(d.getDate() - (d.getDay()+6)%7); return toStr(d); };
 const lastDate = d => new Date(d.getFullYear(), d.getMonth()+1, 0).getDate();
@@ -1399,6 +1400,8 @@ function isStart(ev, s){
       }
       return ev.nth ? nthMatch(b, ev.nth) : monthDayMatch(b, (ev.bymonthday && ev.bymonthday.length) ? ev.bymonthday : [a.getDate()]);
     case "yearly": {
+      const L = ev.lunar ? Lunar.of(ev.date) : null;
+      if(L && L.m) return s===ev.date || (Lunar.match(s, L.m, L.d) && (Lunar.of(s).y-L.y) % iv===0 && Lunar.of(s).y > L.y);
       if((b.getFullYear()-a.getFullYear()) % iv) return false;
       const months = (ev.bymonth && ev.bymonth.length) ? ev.bymonth : [a.getMonth()+1];
       if(!months.includes(b.getMonth()+1)) return false;
@@ -1458,6 +1461,7 @@ function ruleText(ev){
     ([1,2,3,4,5,6,0].filter(d => ev.byday.includes(d)).join()==="1,2,3,4,5" ? "평일" : [1,2,3,4,5,6,0].filter(d => ev.byday.includes(d)).map(d => WD[d]).join("·")+"요일 중 하나");
   else if(ev.repeat==="monthly") t = (iv>1 ? iv+"개월마다 " : "매월 ") + (ev.nth ? NTH_KO[ev.nth.n]+" "+WD[ev.nth.d]+"요일" :
     ((ev.bymonthday && ev.bymonthday.length) ? ev.bymonthday : [a.getDate()]).map(x => x<0 ? "말일" : x+"일").join("·"));
+  else if(ev.repeat==="yearly" && ev.lunar && Lunar.of(ev.date)) t = (iv>1 ? iv+"년마다 " : "매년 ")+"음력 "+Lunar.of(ev.date).m+"월 "+Lunar.of(ev.date).d+"일";
   else if(ev.repeat==="yearly") t = (iv>1 ? iv+"년마다 " : "매년 ") + ((ev.bymonth && ev.bymonth.length) ? ev.bymonth : [a.getMonth()+1]).map(m => m+"월").join("·") + " " +
     (ev.nth ? NTH_KO[ev.nth.n]+" "+WD[ev.nth.d]+"요일" : a.getDate()+"일");
   if(ev.count) t += " · "+ev.count+"회"; else if(ev.until) t += " · "+ev.until.replace(/-/g,".")+"까지";
@@ -2234,6 +2238,7 @@ function repeatKind(ev){
     if(ev.nth) return (ev.nth.n===nthOf(ev.date).n && ev.nth.d===a.getDay()) ? "monthlyNth" : "custom";
     return (!ev.bymonthday || !ev.bymonthday.length || (ev.bymonthday.length===1 && ev.bymonthday[0]===a.getDate())) ? "monthly" : "custom";
   }
+  if(ev.repeat==="yearly" && ev.lunar) return "yearlyLunar";
   if(ev.repeat==="yearly") return (ev.nth || (ev.bymonth && ev.bymonth.length && (ev.bymonth.length>1 || ev.bymonth[0]!==a.getMonth()+1))) ? "custom" : "yearly";
   return "none";
 }
@@ -2244,7 +2249,7 @@ function readEventForm(){
     endDate:($("#evEndDate").value > date) ? $("#evEndDate").value : "", start:$("#evStart").value, end:$("#evEnd").value,
     place:v("#evPlace"), memo:v("#evMemo"), alarm:$("#evAlarm").value==="" ? "" : +$("#evAlarm").value,
     important:$("#evImp").checked, private:$("#evPriv").checked, color:$("#evPal").dataset.val||"",
-    repeat:"none", interval:1, byday:null, nth:null, setpos:0, bymonthday:null, bymonth:null, until:"", count:0};
+    repeat:"none", interval:1, byday:null, nth:null, setpos:0, bymonthday:null, bymonth:null, until:"", count:0, lunar:false};
   if(rp==="none") return o;
   o.interval = Math.max(1, Math.min(99, +$("#evInterval").value || 1)); o.until = $("#evUntil").value; o.count = Math.max(0, Math.min(999, +$("#evCount").value || 0));
   if(rp==="custom" && editEv){ ["repeat","byday","nth","setpos","bymonthday","bymonth"].forEach(k => o[k] = clone(editEv[k]==null?null:editEv[k])); return o; }
@@ -2254,6 +2259,7 @@ function readEventForm(){
   else if(rp==="monthly") o.repeat = "monthly";
   else if(rp==="monthlyNth"){ o.repeat = "monthly"; o.nth = nthOf(date); }
   else if(rp==="yearly") o.repeat = "yearly";
+  else if(rp==="yearlyLunar"){ o.repeat = "yearly"; o.lunar = true; }
   return o;
 }
 function syncRepeatUI(){
@@ -2261,6 +2267,7 @@ function syncRepeatUI(){
   $$("#dlgEvent [data-rp]").forEach(x => x.hidden = !on);
   $$("#dlgEvent [data-rpw]").forEach(x => x.hidden = rp!=="weekly");
   $("#evRepeat").querySelector('option[value="custom"]').hidden = !(editEv && repeatKind(editEv)==="custom");
+  $("#evRepeat").querySelector('option[value="yearlyLunar"]').hidden = !Lunar.init() && rp!=="yearlyLunar";
   const d = $("#evDate").value;
   if(d){ const n = nthOf(d); $("#evRepeat").querySelector('option[value="monthlyNth"]').textContent = "매월 "+NTH_KO[n.n]+" "+WD[n.d]+"요일"; }
   if(on && d){ const o = readEventForm(); $("#evRuleText").textContent = "🔁 "+ruleText(o)+(o.count ? " (마지막 "+fmt(ruleEnd(o))+")" : ""); }
@@ -2290,7 +2297,7 @@ function openEvent(ev, presetDate, occ){
   $("#evImp").checked = !!(ev && ev.important); $("#evPriv").checked = !!(ev && ev.private);
   $("#evPlace").value = ev ? ev.place||"" : ""; $("#evMemo").value = ev ? ev.memo||"" : "";
   $("#evDelete").hidden = !ev; $("#evGoogle").hidden = !ev; $("#evIcs").hidden = !ev; $("#evNaver").hidden = !ev || !Sync.cfg() || !!ev.feed;
-  if(ev) $("#evGoogle").href = googleLink(evToCal(ev));
+  if(ev) $("#evGoogle").href = googleLink(evList(ev)[0]);
   const ro = !!(ev && ev.feed), srcName = ev ? (SRC_KO[ev.source]||"외부") : "";
   $("#evFields").disabled = ro; $("#evSave").hidden = ro;
   if(ro){ $("#evDelete").hidden = true; $("#evGoogle").hidden = ev.source==="google"; $("#evHead").textContent = srcName+" 캘린더 일정"; }
@@ -2387,7 +2394,7 @@ $("#eventForm").addEventListener("submit", async e => {
       upsert("events", nv);
     } else if(scope==="this"){
       const p = clone(base); p.exdates = (p.exdates||[]).concat([editOcc]);
-      const one = Object.assign(clone(base), o, {id:newId(), repeat:"none", interval:1, byday:null, nth:null, setpos:0, bymonthday:null, bymonth:null, until:"", count:0, exdates:[], rruleRaw:"", parentId:base.id});
+      const one = Object.assign(clone(base), o, {id:newId(), repeat:"none", interval:1, byday:null, nth:null, setpos:0, bymonthday:null, bymonth:null, until:"", count:0, exdates:[], lunar:false, rruleRaw:"", parentId:base.id});
       if(one.uid) one.uid = base.uid+"#"+editOcc;
       putAll("events", [p, one]);
     } else {
@@ -2442,7 +2449,7 @@ $("#evNaver").addEventListener("click", async () => {
   } catch(e){ toast("등록 요청 실패: "+e.message); }
   b.disabled = false;
 });
-$("#evIcs").addEventListener("click", () => { if(editEv) download(safeName(editEv.title)+".ics", buildIcs([evToCal(editEv)], editEv.title), "text/calendar"); });
+$("#evIcs").addEventListener("click", () => { if(editEv) download(safeName(editEv.title)+".ics", buildIcs(evList(editEv), editEv.title), "text/calendar"); });
 
 let editCl = null;
 function openClass(c){
@@ -2758,7 +2765,8 @@ function ruleToRrule(ev){
   if(ev.repeat==="monthly" && ev.setpos) r += ";BYSETPOS="+ev.setpos;
   if(ev.nth) r += ";BYDAY="+ev.nth.n+BYDAY[ev.nth.d];
   if(ev.repeat==="monthly" && !ev.nth && ev.bymonthday && ev.bymonthday.length) r += ";BYMONTHDAY="+ev.bymonthday.join(",");
-  if(ev.repeat==="yearly" && ev.bymonth && ev.bymonth.length) r += ";BYMONTH="+ev.bymonth.join(",");
+  if(ev.lunar && ev.repeat==="yearly") r += ";BYMONTH="+(+ev.date.slice(5,7))+";BYMONTHDAY="+(+ev.date.slice(8));   // 네이버와 같은 표기 (첫 날짜의 양력)
+  else if(ev.repeat==="yearly" && ev.bymonth && ev.bymonth.length) r += ";BYMONTH="+ev.bymonth.join(",");
   if(ev.count) r += ";COUNT="+ev.count; else if(ev.until) r += ";UNTIL="+D8(ev.until)+(ev.start?"T145959Z":"");
   return r;
 }
@@ -2766,7 +2774,15 @@ function evToCal(ev){
   const m = mem(ev.memberId);
   return {uid:"ev-"+ev.id+"@family-calendar", title:(m?"["+shortName(m)+"] ":"")+(ev.cat!=="일반"?CATS[ev.cat]+" ":"")+ev.title,
     date:ev.date, endDate:ev.endDate, start:ev.start, end:ev.end, rrule:ruleToRrule(ev), exdates:ev.exdates||[], alarm:ev.alarm,
-    place:ev.place, memo:ev.memo, priv:ev.private, important:ev.important};
+    place:ev.place, memo:ev.memo, priv:ev.private, important:ev.important, lunar:!!ev.lunar && ev.repeat==="yearly"};
+}
+/* 구글·일반 .ics 용: 음력 반복은 표준 규칙으로 못 적어서 앞으로 10번을 하나씩 (네이버 등록은 evToCal 그대로) */
+function evList(ev){
+  const o = evToCal(ev); if(!o.lunar || !Lunar.init()) return [o];
+  const out = [], span = evSpan(ev); let from = addDays(today, -span);
+  while(out.length<10){ const ds = nextOcc(ev, from, 400*Math.max(1, ev.interval||1)); if(!ds) break;
+    out.push(Object.assign({}, o, {uid:"ev-"+ev.id+"-"+ds+"@family-calendar", date:ds, endDate:span ? addDays(ds, span) : "", rrule:"", exdates:[], lunar:false})); from = addDays(ds, 1); }
+  return out.length ? out : [Object.assign({}, o, {rrule:"", exdates:[], lunar:false})];
 }
 function classToCal(c){
   const m = mem(c.memberId);
@@ -2804,6 +2820,7 @@ function buildIcs(list, name){
       L.push("DTSTART;TZID=Asia/Seoul:"+D8(o.date)+"T"+o.start.replace(":","")+"00", "DTEND;TZID=Asia/Seoul:"+D8(ed)+"T"+et.replace(":","")+"00"); }
     else { L.push("DTSTART;VALUE=DATE:"+D8(o.date), "DTEND;VALUE=DATE:"+D8(addDays(o.endDate||o.date,1))); }
     if(o.rrule) L.push("RRULE:"+o.rrule);
+    if(o.lunar) L.push("X-NAVER-LUNAR-DATE;X-NAVER-LEAP=FALSE:TRUE");
     (o.exdates||[]).forEach(x => L.push(o.start ? "EXDATE;TZID=Asia/Seoul:"+D8(x)+"T"+o.start.replace(":","")+"00" : "EXDATE;VALUE=DATE:"+D8(x)));
     L.push("SUMMARY:"+icsEsc(o.title));
     if(o.place) L.push("LOCATION:"+icsEsc(o.place));
@@ -2828,7 +2845,7 @@ function familyIcs(publicOnly){
     if(a.kind==="dday") list.push({uid:"an-"+a.id+"@family-calendar", title:ic+" "+a.title, date:a.date});
     else if(a.kind==="since" || a.lunar) yearsAhead("an-"+a.id, ic+" "+a.title, ds => annivOn(a, ds) ? ic+" "+annivOn(a, ds) : "");
     else list.push({uid:"an-"+a.id+"@family-calendar", title:ic+" "+a.title, date:a.date, rrule:"FREQ=YEARLY"}); });
-  S.events.filter(e => e.source==="family" && !(publicOnly && e.private)).forEach(e => list.push(evToCal(e)));   // 구글·네이버에서 가져온 건 다시 보내지 않음
+  S.events.filter(e => e.source==="family" && !(publicOnly && e.private)).forEach(e => list.push(...evList(e)));   // 구글·네이버에서 가져온 건 다시 보내지 않음
   S.classes.forEach(c => list.push(classToCal(c)));
   return buildIcs(list);
 }
@@ -2973,7 +2990,7 @@ function icsCandidates(text){
       if(mins!=null && mins>0) en = st.allDay ? {date:addDays(st.date, Math.max(1, Math.round(mins/1440))), time:"", allDay:true} : Object.assign(kstParts(kstMs(st.date, st.time) + mins*60000), {allDay:false}); }
     const ev = {kind:"event", uid:gv("UID").trim(), title:title || "(제목 없음)", date:st.date, start:st.allDay ? "" : st.time, endDate:"", end:"",
       origTz:(st.tz && st.tz!=="Asia/Seoul") ? st.tz : "", place:unescIcs(gv("LOCATION")).trim(), memo:unescIcs(gv("DESCRIPTION")),
-      repeat:"none", interval:1, byday:null, nth:null, setpos:0, bymonthday:null, bymonth:null, until:"", count:0, exdates:[], alarm:"",
+      repeat:"none", interval:1, byday:null, nth:null, setpos:0, bymonthday:null, bymonth:null, until:"", count:0, exdates:[], alarm:"", lunar:false,
       important:(parseInt(gv("PRIORITY"),10)||0)>=1 && (parseInt(gv("PRIORITY"),10)||0)<=4, private:/PRIVATE|CONFIDENTIAL/i.test(gv("CLASS")),
       calName:unescIcs(gv("X-FAMILY-CALNAME")).trim(),
       categories:unescIcs((c.props.CATEGORIES||[]).map(p => p.val).join(",")), status:gv("STATUS").toUpperCase().trim(), warn, line:c.line};
@@ -2991,6 +3008,8 @@ function icsCandidates(text){
     }
     const rr = g("RRULE");
     if(rr){ const r = parseRrule(rr.val); Object.assign(ev, r.rule); ev.rruleRaw = rr.val.trim(); r.warn.forEach(w => warn.push(w)); }
+    if(ev.repeat==="yearly" && /^TRUE$/i.test(gv("X-NAVER-LUNAR-DATE").trim())){   // 네이버 음력 반복: 날짜는 첫 회의 양력, 규칙의 월·일도 양력이라 쓰지 않음
+      if(Lunar.init()){ ev.lunar = true; ev.bymonth = null; ev.nth = null; } else warn.push("이 브라우저는 음력 계산을 지원하지 않아 양력으로 반복"); }
     if(c.props.RDATE) warn.push("추가 회차(RDATE)는 지원하지 않아 빠짐");
     (c.props.EXDATE||[]).forEach(p => p.val.split(",").forEach(v => { const w = icsWhen(v, p.params.TZID, defTz); if(w && !ev.exdates.includes(w.date)) ev.exdates.push(w.date); }));
     const al = c.alarms.find(a => a.props.TRIGGER);
@@ -3023,12 +3042,12 @@ function icsToEvents(text, source){
   return C.events.filter(e => !e.cancelled && !(e.repeat==="none" ? (e.endDate||e.date) < cutoff : (ruleEnd(e) && ruleEnd(e) < cutoff)))
     .map(e => Object.assign(evFields(e), {source, calName:e.calName || C.calName || "", cat:"일반", memberId:guessMember(e.title), u:Date.now()}));
 }
-const EV_FIELDS = ["uid","title","date","endDate","start","end","repeat","interval","byday","nth","setpos","bymonthday","bymonth","until","count","exdates","alarm","place","memo","important","private","origTz","rruleRaw","categories"];
+const EV_FIELDS = ["uid","title","date","endDate","start","end","repeat","interval","byday","nth","setpos","bymonthday","bymonth","until","count","exdates","alarm","place","memo","important","private","origTz","rruleRaw","categories","lunar"];
 const evFields = c => { const o = {}; EV_FIELDS.forEach(k => { if(c[k]!==undefined) o[k] = clone(c[k]); }); if(!o.uid) o.uid = ""; return o; };
 const TODO_FIELDS = ["uid","title","due","done","important","memo"];
 const todoFields = c => { const o = {}; TODO_FIELDS.forEach(k => { if(c[k]!==undefined) o[k] = c[k]; }); return o; };
 const dupKey = e => normTitle(e.title).toLowerCase().replace(/\s+/g," ")+"|"+e.date+"|"+(e.start||"");
-const sameJson = (a, b, keys) => keys.every(k => JSON.stringify(a[k]==null||a[k]===""?null:a[k])===JSON.stringify(b[k]==null||b[k]===""?null:b[k]));
+const sameJson = (a, b, keys) => keys.every(k => JSON.stringify(a[k]==null||a[k]===""||a[k]===false?null:a[k])===JSON.stringify(b[k]==null||b[k]===""||b[k]===false?null:b[k]));
 
 /* ---------- CSV (열 고르기) ---------- */
 function parseCsv(text){

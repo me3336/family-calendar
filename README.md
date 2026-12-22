@@ -133,6 +133,42 @@ git push -u origin main
 
 > 비공개 저장소 Actions 는 매달 2,000분 무료이고, 매시간 실행은 약 720분입니다. 네이버 비밀번호는 GitHub Secret 에만 저장되고 화면·로그에 나오지 않습니다.
 
+### 4-3. PC에서 네이버 일정 바로 조회하기
+
+PowerShell 창에 직접 입력합니다. 비밀번호를 채팅이나 메모에 적지 마세요.
+
+**창으로 하기(쉬움):** 이 폴더의 `네이버 연결.cmd`를 두 번 누르면 비밀번호 입력 칸이 나옵니다. 1번 저장·확인 → 2번 일정 올리기(비공개 `family-data`에 `naver.ics` 저장) → 3번 사이트 열기 순서로 누르세요. 자동으로 돌지 않고, 2번을 누를 때만 갱신됩니다.
+
+**명령으로 하기:**
+
+1. 네이버 → 내정보 → 보안설정 → 2단계 인증 → **애플리케이션 비밀번호** 만들기
+2. 이 폴더에서 처음 한 번 저장 (이 PC의 내 윈도우 계정으로만 풀 수 있게 암호화되어 사용자 폴더의 `.naver-caldav.xml`에 보관)
+
+```powershell
+powershell -ExecutionPolicy Bypass -File naver-sync\naver.ps1 setup
+```
+
+3. 조회
+
+```powershell
+powershell -ExecutionPolicy Bypass -File naver-sync\naver.ps1 calendars
+powershell -ExecutionPolicy Bypass -File naver-sync\naver.ps1 events --days 14
+powershell -ExecutionPolicy Bypass -File naver-sync\naver.ps1 events --from 2027-01-01 --to 2027-01-31 --cal 가족 --json
+```
+
+저장한 비밀번호는 `naver.ps1 forget`으로 지웁니다. 다른 환경에서는 환경변수 `NAVER_CALDAV_USER`, `NAVER_APP_PASSWORD`를 쓰거나, `naver-sync/.env.example`을 `.env`로 복사해 채운 뒤 `python naver-sync/scripts/naver_caldav.py calendars`로 실행합니다. `.env`는 평문이지만 .gitignore로 제외됩니다. `events`에는 `python-dateutil`이 필요합니다(`python -m pip install python-dateutil`).
+
+**연동 확인 목록**
+
+- [ ] `calendars`에 내 캘린더와 공유받은 캘린더가 모두 나온다
+- [ ] `events --days 14`의 일정 수와 시간이 네이버 화면과 같다
+- [ ] 반복 일정, 한 번만 옮기거나 지운 회차가 네이버와 같다
+- [ ] 종일·여러 날 일정의 마지막 날이 맞다
+- [ ] 음력 생일·제사가 올해 날짜로 나온다
+- [ ] `git status`에 `.env`가 보이지 않는다
+
+`로그인이 거절됐습니다(401)`가 나오면 일반 비밀번호를 넣었거나, 다른 네이버 계정에서 만든 애플리케이션 비밀번호일 수 있습니다.
+
 ### 수동 방법 (.ics 파일)
 
 자동 설정 없이 쓰려면 설정 → **📲 .ics 파일로 가져오기**에서 구글(설정 → 가져오기/내보내기)이나 네이버(환경설정 → 일정 내보내기)에서 받은 .ics 파일을 올리면 됩니다. 같은 파일을 다시 올리면 중복 없이 갱신됩니다.

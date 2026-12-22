@@ -20,3 +20,8 @@ Calendar_*.ics
 
 # 파이썬 임시 파일
 __pycache__/
+
+# 비밀번호 파일
+.env
+.env.*
+!.env.example
