@@ -157,7 +157,12 @@ def fetch_events(auth, url, start, end):
     for raw in texts:
         text = raw.decode("utf-8", "replace").replace("\r\n", "\n")
         out += re.findall(r"BEGIN:VEVENT\n.*?\nEND:VEVENT", text, flags=re.S)
-    return out
+    # 한 회차를 고치면 같은 일정이 같은 때에 두 번 오는 경우가 있어 뒤의 것만 남김
+    line = lambda k, ev: (re.search(r"\n" + k + r"[^:\n]*:(.*)", ev) or [None, ""])[1].strip()
+    kept = {}
+    for n, ev in enumerate(out):
+        kept[(line("UID", ev), line("DTSTART", ev)) if line("RECURRENCE-ID", ev) else n] = ev
+    return list(kept.values())
 
 
 def put_event(auth, cal_url, ics_path=None, text=None):

@@ -22,8 +22,18 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683   # v4.2.2 (버전 고정)
 
+      - name: 네이버 계정이 등록돼 있는지 확인
+        id: ready
+        env:
+          NAVER_ID: ${{ secrets.NAVER_ID }}
+          NAVER_PW: ${{ secrets.NAVER_PW }}
+        run: |
+          if [ -n "$NAVER_ID" ] && [ -n "$NAVER_PW" ]; then echo "ok=1" >> "$GITHUB_OUTPUT"
+          else echo "NAVER_ID, NAVER_PW 가 아직 없어 건너뜁니다."; fi
+
       - name: 앱에서 요청한 일정을 네이버 가족 캘린더에 등록
-        if: hashFiles('naver-outbox.json') != ''
+        if: steps.ready.outputs.ok && hashFiles('naver-outbox.json') != ''
+        continue-on-error: true   # 등록이 안 돼도 읽기는 계속
         env:
           NAVER_ID: ${{ secrets.NAVER_ID }}
           NAVER_APP_PASSWORD: ${{ secrets.NAVER_PW }}
@@ -31,6 +41,7 @@ jobs:
         run: python3 scripts/naver_caldav.py naver.ics --outbox naver-outbox.json
 
       - name: 네이버 CalDAV에서 일정 읽기
+        if: steps.ready.outputs.ok
         env:
           NAVER_ID: ${{ secrets.NAVER_ID }}
           NAVER_PW: ${{ secrets.NAVER_PW }}
@@ -38,6 +49,7 @@ jobs:
         run: python3 scripts/naver_caldav.py naver.ics
 
       - name: 바뀐 게 있으면 저장
+        if: steps.ready.outputs.ok
         run: |
           git config user.name "naver-sync"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
