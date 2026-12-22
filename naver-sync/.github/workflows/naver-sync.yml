@@ -1,0 +1,52 @@
+# 네이버 캘린더 → naver.ics 자동 저장
+# 이 파일은 "비공개 데이터 저장소(family-data)"의 .github/workflows/ 폴더에 넣습니다.
+# 필요한 Secret: NAVER_ID, NAVER_PW  (Settings → Secrets and variables → Actions)
+name: 네이버 캘린더 가져오기
+
+on:
+  schedule:
+    - cron: "17 * * * *"      # 매시 17분 (한 달 약 720분 — 비공개 저장소 무료 2,000분 이내)
+  workflow_dispatch:           # Actions 탭에서 「Run workflow」로 바로 실행
+
+permissions:
+  contents: write
+
+concurrency:
+  group: naver-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683   # v4.2.2 (버전 고정)
+
+      - name: 앱에서 요청한 일정을 네이버 가족 캘린더에 등록
+        if: hashFiles('naver-outbox.json') != ''
+        env:
+          NAVER_ID: ${{ secrets.NAVER_ID }}
+          NAVER_APP_PASSWORD: ${{ secrets.NAVER_PW }}
+          NAVER_WRITE_CALENDAR: ${{ vars.NAVER_WRITE_CALENDAR }}   # 비우면 이름에 「가족」이 들어간 캘린더
+        run: python3 scripts/naver_caldav.py naver.ics --outbox naver-outbox.json
+
+      - name: 네이버 CalDAV에서 일정 읽기
+        env:
+          NAVER_ID: ${{ secrets.NAVER_ID }}
+          NAVER_PW: ${{ secrets.NAVER_PW }}
+          NAVER_CALENDARS: ${{ vars.NAVER_CALENDARS }}
+        run: python3 scripts/naver_caldav.py naver.ics
+
+      - name: 바뀐 게 있으면 저장
+        run: |
+          git config user.name "naver-sync"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add naver.ics
+          [ -f naver-outbox.json ] && git add naver-outbox.json
+          if git diff --cached --quiet; then
+            echo "변경 없음"
+          else
+            git commit -m "네이버 일정 갱신"
+            git pull --rebase
+            git push
+          fi
