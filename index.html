@@ -200,6 +200,7 @@ fieldset.plain:disabled input,fieldset.plain:disabled select,fieldset.plain:disa
 .tt .col{position:relative;border-left:1px solid var(--line)}
 .tt .blk{position:absolute;border-radius:7px;padding:2px 3px;font-size:10.5px;font-weight:800;color:#fff;overflow:hidden;line-height:1.25;border:0;text-align:left;box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .tt .blk{word-break:keep-all}
+.tt .blk.dup{outline:2px solid #e11d2e;outline-offset:-2px}
 .tt .blk small{display:block;font-weight:700;opacity:.9;font-size:9.5px}
 .tt .offcol{position:absolute;inset:0;background:repeating-linear-gradient(45deg,#fff5f7 0 8px,#fff 8px 16px);display:grid;place-items:center;font-size:11px;color:var(--rose);font-weight:900;writing-mode:vertical-rl;text-orientation:upright;letter-spacing:2px}
 
@@ -733,6 +734,7 @@ select#evCal,select#qCal,select#anCal,select#annCal{font-weight:700}
         <button class="btn small" type="button" data-weeknav="0">이번 주</button>
       </div>
       <div id="ttGrid"></div>
+      <a class="btn block" href="planner.html" style="display:flex;align-items:center;justify-content:center;text-decoration:none;margin-top:10px">🧩 방과후·학원 시간 조율하기</a>
       <p class="muted" style="margin:10px 0 0">블록을 누르면 수정할 수 있어요. 공휴일과 <b>방학·휴원</b>으로 등록한 날은 자동으로 빠집니다.</p>
     </div>
     <div class="card">
@@ -1059,6 +1061,7 @@ select#evCal,select#qCal,select#anCal,select#annCal{font-weight:700}
       <label class="f">종료일 (선택)<input type="date" id="clUntil"></label>
       <label class="f w">메모<textarea id="clMemo" placeholder="준비물, 선생님 연락처, 원비 납부일 등"></textarea></label>
     </div>
+    <p class="confl" id="clConf" role="status" hidden></p>
     <label class="check"><input type="checkbox" id="clHoliday"> 공휴일에도 진행 (체크 안 하면 공휴일엔 숨김)</label>
     <p class="muted" style="margin:0 0 10px">예: 유치원은 종료일 2027-02-26, 초등학교는 시작일 2027-03-02로 넣으면 입학 전후가 자동으로 바뀝니다.</p></div>
     <div class="ft">
@@ -1153,6 +1156,13 @@ select#evCal,select#qCal,select#anCal,select#annCal{font-weight:700}
   </form>
 </dialog>
 
+<!-- 확인 묻기 -->
+<dialog class="sheet" id="dlgAsk" aria-labelledby="askHead" style="max-width:440px">
+  <div class="hd"><h3 id="askHead">확인해 주세요</h3></div>
+  <div class="bd"><p id="askMsg" style="margin:0 0 12px;line-height:1.65;white-space:pre-line"></p></div>
+  <div class="ft"><button class="btn grow" type="button" data-close>취소</button><button class="btn primary grow" type="button" id="askOk">확인</button></div>
+</dialog>
+
 <dialog class="sheet" id="dlgSmart" aria-labelledby="smHead">
   <form id="smartForm" method="dialog">
     <div class="hd"><h3 id="smHead">말하듯 추가</h3><button class="iconbtn" type="button" data-close aria-label="닫기">✕</button></div>
@@ -1206,7 +1216,7 @@ const GENERIC_MEMBERS = [
 const TYPES = {"학교":"🏫","유치원":"🧸","어린이집":"🧸","방과후·돌봄":"🎨","학원":"📚","운동":"⚽","기타":"⭐"};
 const CATS  = {"일반":"📌","학교행사":"🎒","병원":"🏥","여행·나들이":"🧳","방학·휴원":"🏖️"};
 const OFF_CAT = "방학·휴원";
-const COLS = ["members","events","classes","todos","notices","diaries","annivs","cals","shops","notes","wishes","comments","links"];
+const COLS = ["members","events","classes","todos","notices","diaries","annivs","cals","shops","notes","wishes","comments","links","plans"];
 const MAIN_CAL = {id:"main", name:"우리 가족", color:"#5b5ce2"};
 const ANNIV_KINDS = {anniv:["💍","기념일 (매년)"], birthday:["🎂","생일 (매년)"], memorial:["🕯️","기일·제사 (매년)"], dday:["🎯","D-day (한 번)"], since:["💯","○일째 (100일 단위)"]};
 const TRASH_DAYS = 30;
@@ -1228,16 +1238,25 @@ let today = toStr(new Date());
 
 /* undo를 넘기면 「되돌리기」 버튼이 함께 나옴 */
 function toast(msg, undo){
-  const t = $("#toast"); t.textContent = msg; t.classList.toggle("act", !!undo);
+  const t = $("#toast"), host = $$("dialog[open]").sort((a,b) => (a._z||0)-(b._z||0)).pop() || document.body;
+  if(t.parentNode!==host) host.appendChild(t);   // 열린 시트가 화면 맨 위 층이라 그 안에 있어야 토스트가 보임
+  t.textContent = msg; t.classList.toggle("act", !!undo);
   if(undo){ const b = document.createElement("button"); b.type = "button"; b.textContent = "되돌리기"; b.addEventListener("click", () => { t.classList.remove("show"); undo(); }); t.appendChild(b); }
   t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(()=>t.classList.remove("show"), undo ? 6000 : 2600);
+}
+/* 앱 안에서 묻기 (브라우저 기본 확인창 대신). 확인을 누르면 true */
+function askOk(msg, ok){
+  return new Promise(res => {
+    const d = $("#dlgAsk"); let yes = false; $("#askMsg").textContent = msg; $("#askOk").textContent = ok || "확인";
+    $("#askOk").onclick = () => { yes = true; d.close(); }; d.addEventListener("close", () => res(yes), {once:true}); openSheet("#dlgAsk");
+  });
 }
 const undoDel = (col, id) => () => { const i = S.trash.map(x => x.col===col && x.item.id===id).lastIndexOf(true); if(i>=0) restoreTrash(i); };
 
 /* ---------- 상태 ---------- */
 function defaultState(){
   return { version:3, updatedAt:0,
-    members: CFG.members ? clone(CFG.members) : GENERIC_MEMBERS.map(m => Object.assign({u:0.5}, m)), events:[], classes:[], todos:[], notices:[], diaries:[], annivs:[], cals:[clone(MAIN_CAL)], shops:[], notes:[], wishes:[], comments:[], links:[], deleted:[],
+    members: CFG.members ? clone(CFG.members) : GENERIC_MEMBERS.map(m => Object.assign({u:0.5}, m)), events:[], classes:[], todos:[], notices:[], diaries:[], annivs:[], cals:[clone(MAIN_CAL)], shops:[], notes:[], wishes:[], comments:[], links:[], plans:[], deleted:[],
     imports:[], trash:[],
     loc: clone(CFG.location || {name:"서울", lat:37.5665, lon:126.9780}),
     gh: {owner:(location.hostname.match(/^([\w-]+)\.github\.io$/)||[])[1]||"", repo:/\.github\.io$/.test(location.hostname) ? "family-data" : "", branch:"main", path:"family-data.json", icsPath:""},
@@ -2050,6 +2069,17 @@ function renderSelDay(){
   $("#selDay").innerHTML = html;
 }
 function weekStart(off){ const d = parse(today); d.setDate(d.getDate() - ((d.getDay()+6)%7) + off*7); return toStr(d); } // 월요일
+/* 같은 아이의 수업이 겹치면 서로 가리지 않게 칸을 나눔 → id: {i:몇 번째 칸, n:칸 수} */
+function classLanes(cs){
+  const out = new Map();
+  new Set(cs.map(c => c.memberId)).forEach(mid => {
+    let grp = [], end = -1; const close = () => { const n = Math.max(1, ...grp.map(x => x.i+1)); grp.forEach(x => out.set(x.id, {i:x.i, n})); grp = []; };
+    cs.filter(c => c.memberId===mid).sort(byTime).forEach(c => { const s = tmin(c.start), e = tmin(c.end); if(s >= end) close();
+      const used = new Set(grp.filter(x => x.e > s).map(x => x.i)); let i = 0; while(used.has(i)) i++; grp.push({id:c.id, i, e}); end = Math.max(end, e); });
+    close();
+  });
+  return out;
+}
 function renderTimetable(){
   const mon = weekStart(ttWeek);
   $("#ttWeek").textContent = fmtShort(mon)+" ~ "+fmtShort(addDays(mon,6));
@@ -2080,11 +2110,11 @@ function renderTimetable(){
       const hol = Hol.get(ds), allOff = lanes.length && lanes.every(k => offEvent(k.id, ds));
       if(hol && !list.some(c => c.onHoliday && classActive(c, ds))) html += '<div class="offcol">'+esc(hol.slice(0,6))+'</div>';
       else if(allOff) html += '<div class="offcol">'+esc(offEvent(lanes[0].id, ds).title.slice(0,6))+'</div>';
-      list.forEach(c => {
-        if(!classActive(c, ds)) return;
-        const k = mem(c.memberId), li = Math.max(0, lanes.indexOf(k)), n = lanes.length || 1;
+      const act = list.filter(c => classActive(c, ds)), sub = classLanes(act);
+      act.forEach(c => {
+        const k = mem(c.memberId), sb = sub.get(c.id), n = (lanes.length || 1)*sb.n, li = Math.max(0, lanes.indexOf(k))*sb.n + sb.i;
         const top = (tmin(c.start)-lo)*PX, h = Math.max(18, (tmin(c.end)-tmin(c.start))*PX - 2);
-        html += '<button type="button" class="blk" data-open-cls="'+esc(c.id)+'" style="top:'+top+'px;height:'+h+'px;left:calc('+(li*100/n)+'% + 2px);width:calc('+(100/n)+'% - 4px);background:'+k.color+'">'+
+        html += '<button type="button" class="blk'+(sb.n>1?' dup':'')+'" title="'+esc(c.name+" "+c.start+"~"+c.end+(sb.n>1?" (겹침)":""))+'" data-open-cls="'+esc(c.id)+'" style="top:'+top+'px;height:'+h+'px;left:calc('+(li*100/n)+'% + 2px);width:calc('+(100/n)+'% - 4px);background:'+k.color+'">'+
           TYPES[c.type]+esc(c.name)+(h>34 && n===1?'<small>'+esc(c.start)+'~'+esc(c.end)+'</small>':"")+'</button>';
       });
       html += '</div>';
@@ -2189,7 +2219,7 @@ function renderSettings(){
   $("#notifBtn").hidden = np!=="default";
 }
 function renderAll(){
-  Feed.build(); renderHeader(); renderMembers(); renderFilters(); renderCalendar(); renderSelDay();
+  Feed.build(); Plan.share(); renderHeader(); renderMembers(); renderFilters(); renderCalendar(); renderSelDay();
   renderKidToday(); renderUpcoming(); renderTimetable(); renderKids(); renderWeather(); renderSettings(); renderExtras(); Sync.paint(); Feed.paint();
 }
 
@@ -2210,9 +2240,11 @@ window.addEventListener("load", () => setTimeout(() => window.scrollTo(0, 0), 0)
 /* ===================== 시트(폼) ===================== */
 function fillSelect(el, opts, val){ el.innerHTML = opts.map(o => '<option value="'+esc(o[0])+'">'+esc(o[1])+'</option>').join(""); el.value = val==null ? (opts[0]||[""])[0] : val; }
 function memberOpts(common, kidsOnly){ return (common?[["","가족 전체"]]:[]).concat(S.members.filter(m => !kidsOnly || m.kid).map(m => [m.id, m.name+" ("+m.role+")"])); }
-function openSheet(id){ const d = $(id); if(d.showModal) d.showModal(); else d.setAttribute("open",""); }
+let sheetZ = 0;
+function openSheet(id){ const d = $(id); d._z = ++sheetZ; if(d.showModal) d.showModal(); else d.setAttribute("open",""); }
 $$("dialog [data-close]").forEach(b => b.addEventListener("click", () => b.closest("dialog").close()));
 $$("dialog.sheet").forEach(d => d.addEventListener("click", e => { if(e.target===d) d.close(); }));   // 바깥 누르면 닫기
+$$("dialog").forEach(d => d.addEventListener("close", () => { if(d.contains($("#toast"))) document.body.appendChild($("#toast")); }));
 
 let editEv = null, editOcc = "", EV_HINT = "";
 /* 알림: 시작 몇 분 전 (음수 = 시작 뒤). 종일 일정은 그날 0시 기준 */
@@ -2346,10 +2378,10 @@ $("#calForm").addEventListener("submit", e => {
   const c = Object.assign(editCal ? clone(editCal) : {id:newId()}, {name, color:$("#cfPal").dataset.val || "#5b5ce2"});
   upsert("cals", c); $("#dlgCal").close(); toast("「"+name+"」 캘린더를 저장했어요.");
 });
-$("#cfDelete").addEventListener("click", () => {
+$("#cfDelete").addEventListener("click", async () => {
   const c = editCal; if(!c || c.id==="main") return;
   const evs = S.events.filter(x => x.source==="family" && x.calId===c.id), ans = S.annivs.filter(x => x.calId===c.id);
-  if(!confirm("「"+c.name+"」 캘린더를 지울까요?\n"+(evs.length+ans.length ? "이 캘린더의 일정 "+evs.length+"개"+(ans.length?", 기념일 "+ans.length+"개":"")+"도 휴지통으로 가요 (30일 안에 되살릴 수 있어요)." : "들어 있는 일정은 없어요."))) return;
+  if(!await askOk("「"+c.name+"」 캘린더를 지울까요?\n"+(evs.length+ans.length ? "이 캘린더의 일정 "+evs.length+"개"+(ans.length?", 기념일 "+ans.length+"개":"")+"도 휴지통으로 가요 (30일 안에 되살릴 수 있어요)." : "들어 있는 일정은 없어요."))) return;
   evs.forEach(x => trashOut("events", x.id, "캘린더 삭제: "+c.name)); ans.forEach(x => trashOut("annivs", x.id, "캘린더 삭제: "+c.name));
   trashOut("cals", c.id, "캘린더 삭제"); calHide.delete("cal:"+c.id); saveCalHide(); if(srcF==="cal:"+c.id) srcF = "";
   commit(); $("#dlgCal").close(); toast("캘린더를 지웠어요.");
@@ -2418,7 +2450,7 @@ $("#evDelete").addEventListener("click", async () => {
     else if(scope==="this"){ const p = clone(editEv); p.exdates = (p.exdates||[]).concat([editOcc]); upsert("events", p); }
     else { const {p} = splitAt(editEv, editOcc); upsert("events", p); }
   } else {
-    if(!confirm("「"+editEv.title+"」 일정을 지울까요? (휴지통에서 30일 안에 되살릴 수 있어요)")) return;
+    if(!await askOk("「"+editEv.title+"」 일정을 지울까요? (휴지통에서 30일 안에 되살릴 수 있어요)")) return;
     removeItem("events", editEv.id); wasDel = true;
   }
   if(wasDel && ev0.naver && Sync.cfg()){   // 네이버에 올려 둔 일정이면 네이버에서도 지우기
@@ -2440,7 +2472,7 @@ async function naverQueue(ev, item){   // 같은 일정의 이전 요청은 새 
 }
 $("#evNaver").addEventListener("click", async () => {
   if(!editEv || !Sync.cfg()){ toast("GitHub 동기화를 먼저 연결해 주세요."); return; }
-  if(editEv.private && !confirm("🔒 비공개 일정이에요. 네이버 가족 캘린더에 올리면 가족에게 보여요. 올릴까요?")) return;
+  if(editEv.private && !await askOk("🔒 비공개 일정이에요. 네이버 가족 캘린더에 올리면 가족에게 보여요. 올릴까요?")) return;
   const b = $("#evNaver"); b.disabled = true;
   try {
     await naverQueue(editEv, {ics:buildIcs([evToCal(editEv)], editEv.title)});
@@ -2463,8 +2495,17 @@ function openClass(c){
   $("#clMemo").value = c ? c.memo||"" : ""; $("#clHoliday").checked = c ? !!c.onHoliday : false;
   $("#clDelete").hidden = !c; $("#clGoogle").hidden = !c; $("#clIcs").hidden = !c;
   if(c) $("#clGoogle").href = googleLink(classToCal(c));
-  openSheet("#dlgClass");
+  clConflict(); openSheet("#dlgClass");
 }
+/* 같은 아이의 다른 수업과 요일·기간·시간이 겹치면 저장 전에 알려 줌 (저장은 막지 않음) */
+function clConflict(){
+  const mid = $("#clMember").value, days = $$("#clDays input:checked").map(i => +i.value), a = $("#clStart").value, b = $("#clEnd").value, f = $("#clFrom").value, u = $("#clUntil").value;
+  const l = !a || !b ? [] : S.classes.filter(c => c.memberId===mid && !(editCl && c.id===editCl.id) && c.days.some(d => days.includes(d)) && c.start < b && a < c.end &&
+    !(c.until && f && c.until < f) && !(u && c.from && u < c.from));
+  $("#clConf").hidden = !l.length;
+  $("#clConf").textContent = l.length ? "⚠️ 겹치는 수업: "+l.slice(0,3).map(c => c.name+" "+[1,2,3,4,5,6,0].filter(d => c.days.includes(d) && days.includes(d)).map(d => WD[d]).join("·")+" "+c.start+"~"+c.end).join(", ")+(l.length>3 ? " 외 "+(l.length-3)+"개" : "") : "";
+}
+["input","change"].forEach(t => $("#classForm").addEventListener(t, clConflict));
 $("#classForm").addEventListener("submit", e => {
   e.preventDefault();
   const days = $$("#clDays input:checked").map(i => +i.value);
@@ -2477,7 +2518,7 @@ $("#classForm").addEventListener("submit", e => {
   if(!c.name || !c.memberId) return;
   upsert("classes", c); $("#dlgClass").close(); toast("시간표에 저장했어요.");
 });
-$("#clDelete").addEventListener("click", () => { if(editCl && confirm("「"+editCl.name+"」을(를) 시간표에서 지울까요?")){ removeItem("classes", editCl.id); $("#dlgClass").close(); toast("삭제했어요."); } });
+$("#clDelete").addEventListener("click", async () => { if(editCl && await askOk("「"+editCl.name+"」을(를) 시간표에서 지울까요?")){ removeItem("classes", editCl.id); $("#dlgClass").close(); toast("삭제했어요."); } });
 $("#clIcs").addEventListener("click", () => { if(editCl) download(safeName(editCl.name)+".ics", buildIcs([classToCal(editCl)], editCl.name), "text/calendar"); });
 
 let editMb = null;
@@ -2503,10 +2544,10 @@ $("#memberForm").addEventListener("submit", e => {
   if(!m.name) return;
   upsert("members", m); $("#dlgMember").close(); initSelects(); toast("저장했어요."); School.build(); renderAll(); School.load(false);
 });
-$("#mbDelete").addEventListener("click", () => {
+$("#mbDelete").addEventListener("click", async () => {
   if(!editMb) return;
   if(S.members.length<=1){ toast("구성원은 한 명 이상 있어야 해요."); return; }
-  if(confirm(editMb.name+" 님을 구성원에서 지울까요? (일정은 「가족」으로 남아요)")){ removeItem("members", editMb.id); $("#dlgMember").close(); initSelects(); }
+  if(await askOk(editMb.name+" 님을 구성원에서 지울까요? (일정은 「가족」으로 남아요)")){ removeItem("members", editMb.id); $("#dlgMember").close(); initSelects(); }
 });
 
 let editAn = null;
@@ -2541,7 +2582,7 @@ $("#annivForm").addEventListener("submit", e => {
   if(lun && (!(a.lm>=1 && a.lm<=12) || !(a.ld>=1 && a.ld<=30))){ toast("음력 월(1~12)·일(1~30)을 확인해 주세요."); return; }
   upsert("annivs", a); $("#dlgAnniv").close(); toast("기념일을 저장했어요.");
 });
-$("#anDelete").addEventListener("click", () => { if(editAn && confirm("「"+editAn.title+"」을(를) 지울까요?")){ removeItem("annivs", editAn.id); $("#dlgAnniv").close(); toast("삭제했어요."); } });
+$("#anDelete").addEventListener("click", async () => { if(editAn && await askOk("「"+editAn.title+"」을(를) 지울까요?")){ removeItem("annivs", editAn.id); $("#dlgAnniv").close(); toast("삭제했어요."); } });
 
 /* ===================== 클릭·입력 처리 ===================== */
 document.addEventListener("click", e => {
@@ -2588,7 +2629,7 @@ document.addEventListener("click", e => {
   if((el = q("[data-annyr]"))){ annYear += +el.dataset.annyr; renderCalendar(); return; }
   if((el = q("#annAdd"))){ annAddQuick(); return; }
   if((el = q("#annMore"))){ annMore(); return; }
-  if((el = q("[data-ann-del]"))){ const a = S.annivs.find(x => x.id===el.dataset.annDel); if(a && confirm("「"+a.title+"」 기념일을 지울까요? (휴지통에서 30일 안에 되살릴 수 있어요)")){ removeItem("annivs", a.id); toast("지웠어요.", undoDel("annivs", a.id)); } return; }
+  if((el = q("[data-ann-del]"))){ const a = S.annivs.find(x => x.id===el.dataset.annDel); if(a) askOk("「"+a.title+"」 기념일을 지울까요? (휴지통에서 30일 안에 되살릴 수 있어요)", "지우기").then(ok => { if(ok){ removeItem("annivs", a.id); toast("지웠어요.", undoDel("annivs", a.id)); } }); return; }
   if((el = q("#annCalc"))){ showTab("set"); const c = $("#dcBase") && $("#dcBase").closest(".card"); if(c){ if(c.tagName==="DETAILS") c.open = true; $("#dcBase").value = annForm.date; setTimeout(() => c.scrollIntoView({block:"start"}), 30); } return; }
   if((el = q("#calImport")) || (el = q("#calTrash"))){ const id = el.id; $("#ncal").classList.remove("open"); showTab("set");
     const card = id==="calImport" ? $("#impCard") : $("#trashList").closest(".card"); if(card){ if(card.tagName==="DETAILS") card.open = true; setTimeout(() => card.scrollIntoView({block:"start"}), 30); } return; }
@@ -3281,9 +3322,9 @@ function applyImport(){
   if(calName){ srcF = "src:"+src+"|"+calName; }
   toast("가져왔어요: 새로 "+c.created+" · 갱신 "+c.updated);
 }
-function undoImport(id){
+async function undoImport(id){
   const b = S.imports.find(x => x.id===id); if(!b || b.undone) return;
-  if(!confirm("「"+b.file+"」 가져오기를 되돌릴까요?\n이때 새로 생긴 "+b.created.length+"개는 휴지통으로 가고, 갱신된 "+b.updated.length+"개는 가져오기 전 내용으로 돌아가요.")) return;
+  if(!await askOk("「"+b.file+"」 가져오기를 되돌릴까요?\n이때 새로 생긴 "+b.created.length+"개는 휴지통으로 가고, 갱신된 "+b.updated.length+"개는 가져오기 전 내용으로 돌아가요.")) return;
   const now = Date.now();
   b.created.forEach(x => trashOut(x.col, x.id, "가져오기 되돌림: "+b.file));
   b.updated.forEach(u => { const i = S[u.col].findIndex(x => x.id===u.before.id), it = Object.assign(clone(u.before), {u:now}); if(i>=0) S[u.col][i] = it; else S[u.col].push(it); });
@@ -3316,10 +3357,10 @@ $("#dlgImport").addEventListener("input", e => { if(e.target.id==="impCal") Imp.
 $("#dlgImport").addEventListener("close", () => { Imp.text = ""; Imp.csv = null; renderAll(); });   // 원본 내용은 메모리에서도 비움
 function renderImportFoot(){ const n = Imp.rows.filter(r => r.on).length, b = $("#impGo"); if(b){ b.textContent = n+"개 가져오기 승인"; b.disabled = !n; } }
 
-$("#icsClearBtn").addEventListener("click", () => {
+$("#icsClearBtn").addEventListener("click", async () => {
   const src = $("#impSource").value, name = SRC_KO[src]||src, ids = S.events.filter(x => x.source===src).map(x => x.id), tids = S.todos.filter(x => x.source===src).map(x => x.id);
   if(!ids.length && !tids.length){ toast("가져온 "+name+" 일정이 없어요."); return; }
-  if(!confirm(name+"에서 가져온 일정 "+ids.length+"개"+(tids.length?", 할 일 "+tids.length+"개":"")+"를 휴지통으로 옮길까요? (원래 캘린더에는 그대로 있어요)")) return;
+  if(!await askOk(name+"에서 가져온 일정 "+ids.length+"개"+(tids.length?", 할 일 "+tids.length+"개":"")+"를 휴지통으로 옮길까요? (원래 캘린더에는 그대로 있어요)")) return;
   ids.forEach(id => trashOut("events", id, name+" 일정 모두 지우기")); tids.forEach(id => trashOut("todos", id, name+" 일정 모두 지우기"));
   commit(); toast("휴지통으로 옮겼어요.");
 });
@@ -3331,9 +3372,9 @@ function restoreTrash(i){
   if(!S[t.col].some(x => x.id===it.id)) S[t.col].push(it);
   S.trash.splice(i, 1); commit(); toast("「"+(it.title||it.name||it.text||"")+"」을(를) 되살렸어요.");
 }
-$("#trashEmpty").addEventListener("click", () => {
+$("#trashEmpty").addEventListener("click", async () => {
   if(!S.trash.length){ toast("휴지통이 비어 있어요."); return; }
-  if(!confirm("휴지통의 "+S.trash.length+"개를 영구히 지울까요? 되살릴 수 없어요.")) return;
+  if(!await askOk("휴지통의 "+S.trash.length+"개를 영구히 지울까요? 되살릴 수 없어요.")) return;
   S.trash = []; persist(); renderSettings(); toast("휴지통을 비웠어요.");
 });
 
@@ -3450,33 +3491,33 @@ $("#feedForm").addEventListener("submit", e => {
   Feed.load(true);
 });
 $("#feedNow").addEventListener("click", () => Feed.on() ? Feed.load(true) : toast("먼저 주소와 키를 저장해 주세요."));
-$("#feedOff").addEventListener("click", () => {
-  if(!confirm("구글 자동 가져오기를 끌까요? 가져온 구글 일정이 달력에서 사라져요.")) return;
+$("#feedOff").addEventListener("click", async () => {
+  if(!await askOk("구글 자동 가져오기를 끌까요? 가져온 구글 일정이 달력에서 사라져요.")) return;
   Feed.cfg = {url:"", key:""}; localStorage.removeItem(LS.feedCfg); $("#feedUrl").value = ""; $("#feedKey").value = "";
   if(Feed.on()) Feed.load(true); else { Feed.data = null; localStorage.removeItem(LS.feed); Feed.key = ""; renderAll(); }
 });
 
 /* ===================== 백업 · 복원 ===================== */
-const PAYLOAD_KEYS = ["version","updatedAt","members","events","classes","todos","notices","diaries","annivs","cals","shops","notes","wishes","comments","links","deleted","imports"];   // trash(휴지통)는 이 기기에만
+const PAYLOAD_KEYS = ["version","updatedAt","members","events","classes","todos","notices","diaries","annivs","cals","shops","notes","wishes","comments","links","plans","deleted","imports"];   // trash(휴지통)는 이 기기에만
 const payload = d => { const o = {}; PAYLOAD_KEYS.forEach(k => o[k] = d[k]); return o; };
 $("#jsonExportBtn").addEventListener("click", () => { download("가족캘린더-백업-"+today+".json", JSON.stringify(payload(S), null, 2), "application/json"); toast("백업 파일을 저장했어요."); });
 $("#jsonImportBtn").addEventListener("click", () => $("#jsonInput").click());
 $("#jsonInput").addEventListener("change", e => {
   const f = e.target.files[0]; if(!f) return;
-  f.text().then(text => {
+  e.target.value = "";
+  f.text().then(async text => {
     try {
-      const d = normalize(JSON.parse(text));
-      if(!confirm("백업 파일 내용으로 바꿀까요? 지금 이 기기의 일정은 백업 내용으로 대체됩니다.")) return;
-      PAYLOAD_KEYS.forEach(k => { if(k!=="version") S[k] = d[k]; });
+      const raw = JSON.parse(text), d = normalize(raw);
+      if(!await askOk("백업 파일 내용으로 바꿀까요? 지금 이 기기의 일정은 백업 내용으로 대체됩니다.")) return;
+      PAYLOAD_KEYS.forEach(k => { if(k!=="version" && !(k==="plans" && !raw.plans)) S[k] = d[k]; });   // 예전 백업에는 조율 내용이 없으니 지금 것을 둠
       COLS.forEach(k => S[k].forEach(x => x.u = Date.now()));
-      initSelects(); commit(); toast("백업을 불러왔어요.");
+      Plan.push(); initSelects(); commit(); toast("백업을 불러왔어요.");
     } catch(err){ toast("백업 파일을 읽지 못했어요."); }
-    e.target.value = "";
   });
 });
-$("#resetBtn").addEventListener("click", () => {
-  if(!confirm("이 휴대폰에 저장된 일정·시간표·할 일·일기를 모두 지울까요? (GitHub에 저장된 내용은 남아요)")) return;
-  [LS.data, LS.photo, LS.wx, LS.feed, "famcal-school"].forEach(k => localStorage.removeItem(k)); location.reload();
+$("#resetBtn").addEventListener("click", async () => {
+  if(!await askOk("이 휴대폰에 저장된 일정·시간표·할 일·일기를 모두 지울까요? (GitHub에 저장된 내용은 남아요)")) return;
+  [LS.data, LS.photo, LS.wx, LS.feed, "famcal-school", "show_old"].concat(Plan.keys()).forEach(k => localStorage.removeItem(k)); location.reload();
 });
 function addSample(){
   const ks = kids(); if(!ks.length){ toast("먼저 아이 구성원을 추가해 주세요."); return; }
@@ -3544,9 +3585,10 @@ const Sync = {
         const remote = await this.get(S.gh.path);
         let rd = null;
         if(remote && remote.text){ try { rd = normalize(JSON.parse(remote.text)); } catch(e){ throw new Error("저장소의 데이터 파일 형식이 올바르지 않아요"); } }
+        Plan.pull();
         const merged = rd ? mergeData(S, rd) : S;
         const localChanged = canon(merged)!==canon(S), remoteChanged = !rd || canon(merged)!==canon(rd);
-        if(localChanged){ PAYLOAD_KEYS.forEach(k => { if(k!=="version") S[k] = merged[k]; }); persist(); initSelects(); renderAll(); }
+        if(localChanged){ PAYLOAD_KEYS.forEach(k => { if(k!=="version") S[k] = merged[k]; }); Plan.push(); persist(); initSelects(); renderAll(); }
         if(!remoteChanged) break;
         try {
           await this.put(S.gh.path, JSON.stringify(payload(S), null, 1), remote && remote.sha, "가족 캘린더 업데이트 "+today);
@@ -3579,7 +3621,7 @@ $("#ghForm").addEventListener("submit", e => {
   toast("연결하는 중…"); Sync.run().then(() => Feed.load(true));
 });
 $("#ghSyncNow").addEventListener("click", () => Sync.cfg() ? Sync.run() : toast("먼저 GitHub 정보를 저장해 주세요."));
-$("#ghOff").addEventListener("click", () => { if(!confirm("이 휴대폰의 GitHub 연결(토큰)을 지울까요? 데이터는 남아요.")) return;
+$("#ghOff").addEventListener("click", async () => { if(!await askOk("이 휴대폰의 GitHub 연결(토큰)을 지울까요? 데이터는 남아요.")) return;
   localStorage.removeItem(LS.token); Sync.set("off"); renderSettings(); toast("연결을 끊었어요."); });
 
 /* =====================================================================
@@ -3978,7 +4020,7 @@ document.addEventListener("click", e => {
   if((el = q("[data-scroll]"))){ $("#"+el.dataset.scroll).scrollIntoView({behavior:"smooth", block:"center"}); return; }
   if((el = q("[data-meal]"))){ openMeal(el.dataset.meal); return; }
   if((el = q("[data-shopadd]"))){ addShop([el.dataset.shopadd]); return; }
-  if(q("#shopClear")){ const l = S.shops.filter(x => x.done); if(!confirm("산 물건 기록 "+l.length+"개를 비울까요?")) return; l.forEach(x => S.deleted.push({col:"shops", id:x.id, u:Date.now()})); S.shops = S.shops.filter(x => !x.done); commit(); return; }
+  if(q("#shopClear")){ const l = S.shops.filter(x => x.done); askOk("산 물건 기록 "+l.length+"개를 비울까요?", "비우기").then(ok => { if(!ok) return; l.forEach(x => S.deleted.push({col:"shops", id:x.id, u:Date.now()})); S.shops = S.shops.filter(x => !l.some(y => y.id===x.id)); commit(); }); return; }
   if(q("#shopShare")){ shareText("🛒 장보기\n"+S.shops.filter(x => !x.done).map(x => "- "+x.title).join("\n"), "장보기"); return; }
   if(q("#weekShare")){ shareText(weekText(addDays(today, upWeek*7)), "우리 가족 일정"); return; }
   if(q("#addWed")){ openAnniv(null); $("#anTitle").value = "결혼기념일"; return; }
@@ -4005,6 +4047,57 @@ document.addEventListener("keydown", e => {
 /* 오프라인에서도 열리게 (웹 주소로 열었을 때만) */
 if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register("sw.js").catch(() => {});
 
+/* ===================== 시간표 조율(planner.html) 연결 =====================
+   조율 화면은 항목마다 따로(prog_ / slot_ / item_) 저장함. 여기서는 그 내용을 S.plans에 옮겨 담아 다른 휴대폰과 맞춤
+   (v가 빈 글자면 지운 항목). 「반영」 요청(famcal-plan-apply)을 받아 시간표를 고치는 일도 여기서만 함 */
+const PLAN_APPLY = "famcal-plan-apply";
+const Plan = {
+  keys(){ return Object.keys(localStorage).filter(k => /^(prog_|slot_|item_)/.test(k)); },
+  pull(){   // 조율 화면에서 바뀐 것 → S
+    const cur = new Map(S.plans.map(p => [p.id, p])), ks = this.keys(), now = Date.now(); let ch = false;
+    const set = (id, v) => { const p = cur.get(id); if(p){ if(p.v===v) return; p.v = v; p.u = now; } else S.plans.push({id, v, u:now}); ch = true; };
+    ks.forEach(k => set(k, localStorage.getItem(k)));
+    S.plans.forEach(p => { if(p.v && !ks.includes(p.id)) set(p.id, ""); });
+    if(ch) persist();
+    return ch;
+  },
+  push(){   // S(동기화·백업으로 받은 것) → 조율 화면
+    try { const keep = new Set(S.plans.filter(p => p.v).map(p => p.id)); this.keys().forEach(k => { if(!keep.has(k)) localStorage.removeItem(k); });
+      S.plans.forEach(p => { if(p.v && /^(prog_|slot_|item_)/.test(p.id) && localStorage.getItem(p.id)!==p.v) localStorage.setItem(p.id, p.v); }); }
+    catch(e){ toast("저장 공간이 부족해 시간표 조율 내용을 다 받지 못했어요."); }
+  },
+  share(){ try { const v = JSON.stringify(kids().map(k => ({id:k.id, name:shortName(k)}))); if(localStorage.getItem("famcal-kids")!==v) localStorage.setItem("famcal-kids", v); } catch(e){} },
+  apply(){
+    let q = null; const raw = localStorage.getItem(PLAN_APPLY); if(!raw) return;
+    localStorage.removeItem(PLAN_APPLY); try { q = JSON.parse(raw); } catch(e){}
+    if(!q || !Array.isArray(q.items) || !mem(q.member)) return;
+    const before = clone(S.classes.filter(c => c.memberId===q.member)), now = Date.now(); let n = 0;
+    q.items.forEach(it => {
+      const ex = S.classes.filter(c => c.memberId===q.member && (c.plan===it.plan || (it.cls && c.id===it.cls)));
+      it.slots.forEach((g, i) => {
+        const o = ex[i], src = o || ex[0], used = new Set(S.classes.map(c => c.id)); let id = o ? o.id : "pl-"+q.member+"-"+it.plan+"-"+i;
+        if(!o && used.has(id)) id = newId();
+        const c = Object.assign(src ? clone(src) : {who:"", onHoliday:false, from:q.from||"", until:q.until||"", type:TYPES[it.type] ? it.type : "기타", place:it.place||"", memo:it.memo||""},
+          {id, memberId:q.member, plan:it.plan, name:it.name, start:g.s, end:g.e, days:g.days.concat(src ? src.days.filter(d => d===0 || d===6).filter(() => i===0) : []), u:now});
+        const k = S.classes.findIndex(x => x.id===id); if(k>=0) S.classes[k] = c; else S.classes.push(c);
+      });
+      ex.slice(it.slots.length).forEach(c => { const wk = c.days.filter(d => d===0 || d===6);
+        if(!it.slots.length && wk.length) Object.assign(c, {days:wk, u:now}); else trashOut("classes", c.id, "시간표 조율에서 뺌"); });
+      n++;
+    });
+    ttFilter = q.member; commit(); showTab("tt");
+    toast("조율한 일정 "+n+"개를 시간표에 반영했어요.", () => {
+      const had = new Set(before.map(c => c.id)), t = Date.now();
+      S.classes.filter(c => c.memberId===q.member && !had.has(c.id)).forEach(c => { S.deleted.push({col:"classes", id:c.id, u:t}); });
+      S.classes = S.classes.filter(c => c.memberId!==q.member || had.has(c.id)); S.trash = S.trash.filter(x => !(x.col==="classes" && had.has(x.item.id) && x.at >= now));
+      putAll("classes", before.map(c => Object.assign(c, {u:t+1})));
+    });
+  },
+  check(){ if(this.pull()) Sync.schedule(); this.apply(); }
+};
+window.addEventListener("storage", e => { if(!e.key || e.key===PLAN_APPLY || /^(prog_|slot_|item_)/.test(e.key)) Plan.check(); });
+window.addEventListener("pageshow", e => { if(e.persisted) Plan.check(); });
+
 /* ===================== 시작 ===================== */
 function initSelects(){
   fillSelect($("#tdMember"), memberOpts(true), $("#tdMember").value||"");
@@ -4013,14 +4106,14 @@ function initSelects(){
 document.addEventListener("visibilitychange", () => {
   if(document.visibilityState!=="visible") return;
   const t = toStr(new Date()); if(t!==today){ today = t; selected = t; }
-  School.build(); renderAll(); loadWeather(false); if(Sync.cfg()) Sync.run(); Feed.load(false); School.load(false);
+  Plan.check(); School.build(); renderAll(); loadWeather(false); if(Sync.cfg()) Sync.run(); Feed.load(false); School.load(false);
 });
 setInterval(() => { if(document.visibilityState==="visible") Feed.load(false); }, 15*60e3);
 setInterval(() => { if(document.visibilityState==="visible"){ renderKidToday(); renderBrief(); Remind.check(); } }, 60000);   // "지금/다음" 표시·알림
 
 $("#diDate").value = today; $("#dcBase").value = today; $("#dcA").value = today; dateCalc();
 setTimeout(() => Remind.check(), 3000);
-initSelects(); loadHero(); showTab(location.hash.slice(1) || "home"); School.build(); renderAll();
+initSelects(); loadHero(); showTab(location.hash.slice(1) || "home"); School.build(); renderAll(); Plan.check();
 loadWeather(false);
 if(Sync.cfg()) Sync.run();
 Feed.load(false);
