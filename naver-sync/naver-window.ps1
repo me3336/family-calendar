@@ -3,6 +3,8 @@
 # 「매시간 자동 갱신 켜기」를 누를 때만, 비공개 저장소의 암호화된 비밀 칸(GitHub Secrets)에도 넣습니다.
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 [System.Windows.Forms.Application]::EnableVisualStyles()
+# 표준입력 맨 앞에 BOM 이 붙으면 gh 가 JSON 을 못 읽고(HTTP 400) 비밀번호도 깨지므로, BOM 없는 UTF-8 로 보냄
+try { [Console]::InputEncoding = New-Object System.Text.UTF8Encoding $false } catch {}
 $store = Join-Path $HOME ".naver-caldav.xml"
 $script = Join-Path $PSScriptRoot "scripts\naver_caldav.py"
 $dataRepo = "family-data"

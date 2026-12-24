@@ -1,6 +1,6 @@
 /* 오프라인에서도 앱이 열리게: 항상 새 파일을 먼저 받고, 인터넷이 없을 때만 저장해 둔 파일을 씀.
    가족 일정·날씨 같은 다른 주소의 데이터는 저장하지 않음 */
-const CACHE = "family-calendar-v4";
+const CACHE = "family-calendar-v5";
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(["./index.html", "./planner.html", "./manifest.webmanifest", "./assets/icon-192.png"])).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith("family-calendar-") && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener("fetch", e => {

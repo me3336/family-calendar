@@ -6,6 +6,8 @@ name: 네이버 캘린더 가져오기
 on:
   schedule:
     - cron: "17 * * * *"      # 매시 17분 (한 달 약 720분 — 비공개 저장소 무료 2,000분 이내)
+  repository_dispatch:         # 앱을 열 때 앱이 요청 (예약 실행은 GitHub 사정으로 늦거나 건너뛸 수 있음)
+    types: [naver-sync]
   workflow_dispatch:           # Actions 탭에서 「Run workflow」로 바로 실행
 
 permissions:
