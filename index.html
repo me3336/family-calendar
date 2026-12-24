@@ -4102,7 +4102,7 @@ const Plan = {
         const o = ex[i], src = o || ex[0], used = new Set(S.classes.map(c => c.id)); let id = o ? o.id : "pl-"+q.member+"-"+it.plan+"-"+i;
         if(!o && used.has(id)) id = newId();
         const c = Object.assign(src ? clone(src) : {who:"", onHoliday:false, from:q.from||"", until:q.until||"", type:TYPES[it.type] ? it.type : "기타", place:it.place||"", memo:it.memo||""},
-          {id, memberId:q.member, plan:it.plan, name:it.name, start:g.s, end:g.e, days:g.days.concat(src ? src.days.filter(d => d===0 || d===6).filter(() => i===0) : []), u:now});
+          {id, memberId:q.member, plan:it.plan, name:it.name, place:it.place||"", start:g.s, end:g.e, days:g.days.concat(src ? src.days.filter(d => d===0 || d===6).filter(() => i===0) : []), u:now});
         const k = S.classes.findIndex(x => x.id===id); if(k>=0) S.classes[k] = c; else S.classes.push(c);
       });
       ex.slice(it.slots.length).forEach(c => { const wk = c.days.filter(d => d===0 || d===6);

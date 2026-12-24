@@ -573,13 +573,13 @@ function openApply(){
   const cls = famClasses(), sig = l => l.map(g => g.s+g.e+g.days).sort().join("|");
   const rows = ITEMS.filter(it => mine(it) && ["fixed","move","prog"].includes(it.kind)).map(it => {
     const g = groups(it), ex = cls.filter(c => c.plan===it.id || (it.cls && String(c.id)===it.cls));
-    const same = ex.length && g.length && sig(g)===sig(ex.map(c => ({days:DAYS.filter(d => c.days.map(Number).includes(d)), s:c.start, e:c.end}))) && ex.every(c => c.name===it.name);
+    const same = ex.length && g.length && sig(g)===sig(ex.map(c => ({days:DAYS.filter(d => c.days.map(Number).includes(d)), s:c.start, e:c.end}))) && ex.every(c => c.name===it.name && (c.place||"").trim()===it.place.trim());
     return {it, g, ex, st:!g.length ? (ex.length ? "빼기" : "") : same ? "" : ex.length ? "바꾸기" : "새로"};
   }).filter(r => r.st);
   $("#pkT").textContent = "가족 캘린더에 반영";
   $("#pkBody").innerHTML = rows.length ? (isExample() ? '<p class="note">아직 예시 일정이 섞여 있어요. 실제 일정만 골라 주세요.</p>' : "")+rows.map((r, i) => '<div class="li"><label><input type="checkbox" data-ap="'+i+'"'+(r.it.kind==="fixed" && r.st==="새로" ? "" : " checked")+'><span>'+esc(r.it.name)+'<small>'+
-      (r.st==="빼기" ? "휴지통으로 옮겨요" : r.g.map(g => dayText(g.days)+" "+g.s+"~"+g.e).join(", "))+'</small></span></label><span class="bdg '+(r.st==="빼기"?"bad":r.st==="새로"?"ok":"warn")+'">'+r.st+'</span></div>').join("")+
-    '<div class="two" style="margin-top:14px"><label class="f">시작일 (선택)<input type="date" id="apF"></label><label class="f">종료일 (선택)<input type="date" id="apU"></label></div><p class="sub">날짜는 「새로」 들어가는 수업에만 붙어요. 「바꾸기」는 원래 수업의 기간·담당·메모를 그대로 둬요.</p>'
+      (r.st==="빼기" ? "휴지통으로 옮겨요" : esc(r.g.map(g => dayText(g.days)+" "+g.s+"~"+g.e).join(", ")+(r.it.place ? " · "+r.it.place : "")))+'</small></span></label><span class="bdg '+(r.st==="빼기"?"bad":r.st==="새로"?"ok":"warn")+'">'+r.st+'</span></div>').join("")+
+    '<div class="two" style="margin-top:14px"><label class="f">시작일 (선택)<input type="date" id="apF"></label><label class="f">종료일 (선택)<input type="date" id="apU"></label></div><p class="sub">날짜는 「새로」 들어가는 수업에만 붙어요. 「바꾸기」는 이름·장소·요일·시간만 고치고, 원래 수업의 기간·담당·메모는 그대로 둬요.</p>'
     : '<p class="empty">가족 캘린더와 이미 같아요. 바꿀 내용이 없어요.</p>';
   const go = $("#pkGo"); go.textContent = "가족 캘린더에 반영"; go.disabled = !rows.length;
   go.onclick = () => {
