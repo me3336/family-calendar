@@ -3855,12 +3855,12 @@ const Link = {
     this.got = got;
     const g = S.gh, other = Sync.cfg() && (g.owner!==got.gh.owner || g.repo!==got.gh.repo || g.path!==got.gh.path);
     const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1);
-    const app = navigator.standalone===true || matchMedia("(display-mode: standalone)").matches, copy = ios && !app && !pasted;
+    const app = navigator.standalone===true || matchMedia("(display-mode: standalone)").matches, copy = !app && !pasted;
     this.open("이 휴대폰을 연결할까요?", '<p style="margin-top:0"><b style="overflow-wrap:anywhere">'+esc(got.gh.owner+"/"+got.gh.repo)+'</b> 저장소와 일정을 주고받아요. 이 기기에 있던 일정도 함께 합쳐져요.</p>'+
       (other?'<p><b>⚠️ 지금 연결된 '+esc(g.owner+"/"+g.repo)+' 대신 다른 곳으로 바뀝니다.</b></p>':"")+
-      (copy?'<p><b>홈 화면 앱으로 쓰신다면</b> 「연결 코드 복사」를 누르고, 홈 화면의 가족 캘린더를 열어 <b>설정 → GitHub 동기화 → 연결 코드 붙여넣기</b>를 누르세요. 아이폰은 사파리와 홈 화면 앱의 저장 공간이 따로예요.</p>':"")+
+      (copy?'<p><b>홈 화면 앱으로 쓰신다면</b> 「연결 코드 복사」를 누르고, 홈 화면의 가족 캘린더를 열어 <b>설정 → GitHub 동기화 → 연결 코드 붙여넣기</b>를 누르세요. 브라우저와 홈 화면 앱은 저장 공간이 따로일 수 있어요.</p>':"")+
       '<p class="muted">우리 가족이 직접 띄운 QR이 아니라면 취소하세요.</p>',
-      '<button class="btn" type="button" data-lk="close">취소</button>'+(copy?'<button class="btn primary grow" type="button" data-lk="copy">연결 코드 복사</button><button class="btn" type="button" data-lk="join">여기에 연결</button>':'<button class="btn primary grow" type="button" data-lk="join">연결하기</button>'));
+      '<button class="btn" type="button" data-lk="close">취소</button>'+(copy?'<button class="btn'+(ios?' primary':'')+' grow" type="button" data-lk="copy">연결 코드 복사</button><button class="btn'+(ios?'':' primary')+' grow" type="button" data-lk="join">여기에 연결</button>':'<button class="btn primary grow" type="button" data-lk="join">연결하기</button>'));
   },
   take(){   // 주소에 연결 정보가 있으면 바로 지우고 물어봄
     if(!location.hash.startsWith("#link=")) return false;
