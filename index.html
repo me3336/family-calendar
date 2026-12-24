@@ -1557,7 +1557,9 @@ function dayItems(ds, opt){
     if(cont && last && ev.start && ev.end==="00:00") return;   // 자정에 끝나는 일정은 다음 날에 안 걸침
     out.push({k:"ev", t:cont ? "" : (ev.start||""), e:cont ? "" : (ev.end && !evSpan(ev) ? ev.end : ""), cont, endT:cont && last ? ev.end||"" : "", os, m:mem(ev.memberId), title:ev.title, ev});
   });
-  if(opt.classes && oth) classesOn(ds, member).forEach(c => out.push({k:"cls", t:c.start, e:c.end, m:mem(c.memberId), title:c.name, c}));
+  if(opt.classes && oth) classesOn(ds, member).forEach(c => {   // 시간표에 있는 수업이 네이버에서도 들어오면 한 번만 보임
+    const i = out.findIndex(o => o.k==="ev" && o.ev.feed && o.t===c.start && (normTitle(o.title)===c.name || Tint.key(o.title)===c.name)); if(i>=0) out.splice(i, 1);
+    out.push({k:"cls", t:c.start, e:c.end, m:mem(c.memberId), title:c.name, c}); });
   if(opt.dues && oth){
     S.todos.forEach(t => { if(!t.done && t.due===ds && (!member || t.memberId===member)) out.push({k:"todo", t:"", m:mem(t.memberId), title:t.title}); });
     S.notices.forEach(n => { if(!n.checked && n.due===ds && (!member || n.memberId===member)) out.push({k:"notice", t:"", m:mem(n.memberId), title:n.title}); });
@@ -2147,6 +2149,12 @@ function classLanes(cs){
   });
   return out;
 }
+/* 한 아이만 볼 때는 수업마다 다른 색 (달력의 색과 같게) */
+function clsColor(c){
+  if(/학교|유치원|어린이집/.test(c.type)) return "#1c6fd1";
+  Tint.build(); if(Tint.map.has(c.name)) return Tint.map.get(c.name);
+  let h = 0; for(const x of c.name) h = (h*31 + x.codePointAt(0)) >>> 0; return TINT_SET[h % TINT_SET.length];
+}
 function renderTimetable(){
   const mon = weekStart(ttWeek);
   $("#ttWeek").textContent = fmtShort(mon)+" ~ "+fmtShort(addDays(mon,6));
@@ -2157,7 +2165,7 @@ function renderTimetable(){
   if(list.some(c => c.days.includes(0))) dayIdx.push(0);
   if(!list.length){
     $("#ttGrid").innerHTML = '<div class="notice blue">아직 등록된 수업이 없어요. <b>+ 수업·학원</b>으로 유치원·어린이집·학원을 넣어 보세요.<br>'+
-      '<button class="btn small" type="button" id="sampleBtn2" style="margin-top:8px">예시 시간표로 시작하기</button></div>';
+      '<button class="btn small" type="button" id="sampleBtn2" style="margin-top:8px">예시 시간표로 시작하기</button> <a class="btn small" href="planner.html#import" style="display:inline-flex;align-items:center;text-decoration:none;margin-top:8px">네이버 매주 일정으로 만들기</a></div>';
   } else {
     let lo = 24*60, hi = 0;
     list.forEach(c => { lo = Math.min(lo, tmin(c.start)); hi = Math.max(hi, tmin(c.end)); });
@@ -2181,7 +2189,7 @@ function renderTimetable(){
       act.forEach(c => {
         const k = mem(c.memberId), sb = sub.get(c.id), n = (lanes.length || 1)*sb.n, li = Math.max(0, lanes.indexOf(k))*sb.n + sb.i;
         const top = (tmin(c.start)-lo)*PX, h = Math.max(18, (tmin(c.end)-tmin(c.start))*PX - 2);
-        html += '<button type="button" class="blk'+(sb.n>1?' dup':'')+'" title="'+esc(c.name+" "+c.start+"~"+c.end+(sb.n>1?" (겹침)":""))+'" data-open-cls="'+esc(c.id)+'" style="top:'+top+'px;height:'+h+'px;left:calc('+(li*100/n)+'% + 2px);width:calc('+(100/n)+'% - 4px);background:'+k.color+'">'+
+        html += '<button type="button" class="blk'+(sb.n>1?' dup':'')+'" title="'+esc(c.name+" "+c.start+"~"+c.end+(sb.n>1?" (겹침)":""))+'" data-open-cls="'+esc(c.id)+'" style="top:'+top+'px;height:'+h+'px;left:calc('+(li*100/n)+'% + 2px);width:calc('+(100/n)+'% - 4px);background:'+(lanes.length>1 ? k.color : clsColor(c))+'">'+
           TYPES[c.type]+esc(c.name)+(h>34 && n===1?'<small>'+esc(c.start)+'~'+esc(c.end)+'</small>':"")+'</button>';
       });
       html += '</div>';
@@ -3510,11 +3518,21 @@ const Feed = {
       {id:"f-"+e.source+"-"+e.uid, feed:true, memberId:guessMember(e.title), cat:OFF_WORDS.test(e.title) ? OFF_CAT : "일반"});
     let list = (this.data.events||[]).map(mk);
     (this.data.ics||[]).forEach(x => { try { list = list.concat(icsToEvents(x.text, x.source||"naver").map(mk)); } catch(err){} });
-    // 이 앱에서 「구글에 추가」로 보낸 일정·시간표가 다시 들어오면 두 번 보이지 않게 숨김
+    // 이 앱에서 「구글에 추가」로 보낸 일정이 다시 들어오면 두 번 보이지 않게 숨김
     const fam = S.events.filter(e => e.source==="family");
     this.events = list.filter(e => { const nt = normTitle(e.title), st = e.start||"";
-      return !fam.some(f => (f.start||"")===st && normTitle(f.title)===nt && evOccurs(f, e.date)) &&
-             !S.classes.some(c => c.start===st && c.name===nt); });
+      return !fam.some(f => (f.start||"")===st && normTitle(f.title)===nt && evOccurs(f, e.date)); });
+    this.weekly();
+  },
+  /* 매주 가는 일정을 시간표 조율 화면이 가져갈 수 있게 적어 둠 */
+  weekly(){
+    const seen = new Set(), l = [];
+    this.events.forEach(e => {
+      if(e.repeat!=="weekly" || (e.interval||1)!==1 || !e.start || !e.end || e.end<=e.start || (ruleEnd(e) && ruleEnd(e) < today)) return;
+      const x = {t:(Tint.key(e.title)||normTitle(e.title)).slice(0,40), days:e.byday && e.byday.length ? e.byday : [parse(e.date).getDay()], s:e.start, e:e.end, who:e.memberId||""}, k = JSON.stringify(x);
+      if(!seen.has(k)){ seen.add(k); l.push(x); }
+    });
+    try { const v = JSON.stringify(l); if(localStorage.getItem("famcal-weekly")!==v) localStorage.setItem("famcal-weekly", v); } catch(e){}
   },
   async load(force){
     if(!this.on() || this.busy) return;
@@ -3600,7 +3618,7 @@ $("#jsonInput").addEventListener("change", e => {
 });
 $("#resetBtn").addEventListener("click", async () => {
   if(!await askOk("이 휴대폰에 저장된 일정·시간표·할 일·일기를 모두 지울까요? (GitHub에 저장된 내용은 남아요)")) return;
-  [LS.data, LS.photo, LS.wx, LS.feed, "famcal-school", "show_old"].concat(Plan.keys()).forEach(k => localStorage.removeItem(k)); location.reload();
+  [LS.data, LS.photo, LS.wx, LS.feed, "famcal-school", "show_old", "famcal-weekly", "planner_gap"].concat(Plan.keys()).forEach(k => localStorage.removeItem(k)); location.reload();
 });
 function addSample(){
   const ks = kids(); if(!ks.length){ toast("먼저 아이 구성원을 추가해 주세요."); return; }
@@ -4161,11 +4179,11 @@ const Plan = {
         const o = ex[i], src = o || ex[0], used = new Set(S.classes.map(c => c.id)); let id = o ? o.id : "pl-"+q.member+"-"+it.plan+"-"+i;
         if(!o && used.has(id)) id = newId();
         const c = Object.assign(src ? clone(src) : {who:"", onHoliday:false, from:q.from||"", until:q.until||"", type:TYPES[it.type] ? it.type : "기타", place:it.place||"", memo:it.memo||""},
-          {id, memberId:q.member, plan:it.plan, name:it.name, place:it.place||"", start:g.s, end:g.e, days:g.days.concat(src ? src.days.filter(d => d===0 || d===6).filter(() => i===0) : []), u:now});
+          {id, memberId:q.member, plan:it.plan, name:it.name, place:it.place||"", start:g.s, end:g.e, days:g.days.concat(src && !it.wk ? src.days.filter(d => d===0 || d===6).filter(() => i===0) : []), u:now});
         const k = S.classes.findIndex(x => x.id===id); if(k>=0) S.classes[k] = c; else S.classes.push(c);
       });
       ex.slice(it.slots.length).forEach(c => { const wk = c.days.filter(d => d===0 || d===6);
-        if(!it.slots.length && wk.length) Object.assign(c, {days:wk, u:now}); else trashOut("classes", c.id, "시간표 조율에서 뺌"); });
+        if(!it.wk && !it.slots.length && wk.length) Object.assign(c, {days:wk, u:now}); else trashOut("classes", c.id, "시간표 조율에서 뺌"); });
       n++;
     });
     ttFilter = q.member; commit(); showTab("tt");
