@@ -225,6 +225,9 @@ fieldset.plain:disabled input,fieldset.plain:disabled select,fieldset.plain:disa
 .steps{margin:6px 0 0;padding-left:20px;line-height:1.85;font-size:14px}
 .urlbox{display:flex;gap:6px;margin-top:8px}
 .urlbox input{font-size:13px}
+.qrbox{max-width:320px;margin:0 auto;border-radius:12px;overflow:hidden;background:#fff}
+.qrbox svg{display:block;width:100%;height:auto}
+.qrleft{text-align:center;margin:8px 0}
 .results{list-style:none;margin:8px 0 0;padding:0}
 .results button{width:100%;text-align:left;border:1px solid var(--line);background:#fff;border-radius:12px;padding:10px 12px;margin-bottom:6px;font-weight:700;min-height:44px}
 details.card summary{font-weight:900;font-size:16px;cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;min-height:30px}
@@ -868,6 +871,7 @@ select#evCal,select#qCal,select#anCal,select#annCal{font-weight:700}
     <details class="card" id="ghCard">
       <summary>☁️ 가족 휴대폰끼리 같이 쓰기 (GitHub 동기화)</summary>
       <p class="muted" style="margin-top:0">설정하지 않으면 데이터는 <b>이 휴대폰에만</b> 저장됩니다. 엄마·아빠 휴대폰이 같은 일정을 보려면 GitHub 저장소에 데이터 파일을 두고 자동으로 주고받습니다. 자세한 방법은 README를 보세요.</p>
+      <div class="btns" style="margin-bottom:12px"><button class="btn" type="button" id="ghShare">📱 다른 휴대폰 연결 (QR)</button><button class="btn" type="button" id="ghPaste">📋 연결 코드 붙여넣기</button></div>
       <form id="ghForm">
         <div class="fg">
           <label class="f">GitHub 아이디<input type="text" id="ghOwner" autocomplete="off" autocapitalize="off" placeholder="예: my-github-id"></label>
@@ -1165,6 +1169,13 @@ select#evCal,select#qCal,select#anCal,select#annCal{font-weight:700}
   <div class="hd"><h3 id="askHead">확인해 주세요</h3></div>
   <div class="bd"><p id="askMsg" style="margin:0 0 12px;line-height:1.65;white-space:pre-line"></p></div>
   <div class="ft"><button class="btn grow" type="button" data-close>취소</button><button class="btn primary grow" type="button" id="askOk">확인</button></div>
+</dialog>
+
+<!-- 다른 휴대폰 연결 -->
+<dialog class="sheet" id="dlgLink" aria-labelledby="lkHead" style="max-width:440px">
+  <div class="hd"><h3 id="lkHead"></h3><button class="iconbtn" type="button" data-close aria-label="닫기">✕</button></div>
+  <div class="bd" id="lkBody" style="line-height:1.65"></div>
+  <div class="ft" id="lkFoot"></div>
 </dialog>
 
 <dialog class="sheet" id="dlgSmart" aria-labelledby="smHead">
@@ -2309,7 +2320,7 @@ function showTab(t){
   document.body.classList.toggle("nofab", t==="set");
   window.scrollTo(0, 0); requestAnimationFrame(() => window.scrollTo(0, 0));   // #cal 로 열면 브라우저가 달력 칸으로 내려가는 것 방지
 }
-window.addEventListener("hashchange", () => showTab(location.hash.slice(1)));
+window.addEventListener("hashchange", () => Link.take() || showTab(location.hash.slice(1)));
 window.addEventListener("load", () => setTimeout(() => window.scrollTo(0, 0), 0));
 
 /* ===================== 시트(폼) ===================== */
@@ -3645,7 +3656,8 @@ function mergeData(local, remote){
   COLS.forEach(c => {
     const map = new Map();
     (remote[c]||[]).forEach(x => map.set(x.id, x));
-    (local[c]||[]).forEach(x => { const r = map.get(x.id); if(!r || (x.u||0) >= (r.u||0)) map.set(x.id, x); });
+    (local[c]||[]).forEach(x => { const r = map.get(x.id); if(!r && c==="members" && (remote.members||[]).length && (x.u||0)<=1 && GENERIC_MEMBERS.some(g => g.id===x.id && g.name===x.name) && !COLS.some(k => (local[k]||[]).some(y => y.memberId===x.id))) return;   // 새 기기의 손대지 않은 기본 구성원은 섞지 않음
+      if(!r || (x.u||0) >= (r.u||0)) map.set(x.id, x); });
     out[c] = Array.from(map.values()).filter(x => { const t = tomb[c+":"+x.id]; return !t || t.u < (x.u||0); });
   });
   const cut = Date.now() - 90*864e5;
@@ -3715,15 +3727,165 @@ const Sync = {
 $("#ghForm").addEventListener("submit", e => {
   e.preventDefault();
   const v = id => $(id).value.trim();
-  S.gh = {owner:v("#ghOwner"), repo:v("#ghRepo"), branch:v("#ghBranch")||"main", path:v("#ghPath")||"family-data.json", icsPath:v("#ghIcs").replace(/^\/+/,"")};
-  const tk = v("#ghToken"); if(tk) localStorage.setItem(LS.token, tk);
+  const gh = {owner:v("#ghOwner"), repo:v("#ghRepo"), branch:v("#ghBranch")||"main", path:v("#ghPath")||"family-data.json", icsPath:v("#ghIcs").replace(/^\/+/,"")};
+  ghConnect(gh, v("#ghToken"));
+});
+async function ghConnect(gh, tk){
+  S.gh = gh; if(tk) localStorage.setItem(LS.token, tk);
   persist(); renderSettings();
   if(!Sync.cfg()){ toast("아이디·저장소·토큰을 모두 넣어 주세요."); Sync.paint(); return; }
-  toast("연결하는 중…"); Sync.run().then(() => { Feed.load(true); Feed.askNaver(); });
-});
+  toast("연결하는 중…"); await Sync.run(); Feed.load(true); Feed.askNaver();
+}
 $("#ghSyncNow").addEventListener("click", () => Sync.cfg() ? Sync.run() : toast("먼저 GitHub 정보를 저장해 주세요."));
 $("#ghOff").addEventListener("click", async () => { if(!await askOk("이 휴대폰의 GitHub 연결(토큰)을 지울까요? 데이터는 남아요.")) return;
   localStorage.removeItem(LS.token); Sync.set("off"); renderSettings(); toast("연결을 끊었어요."); });
+
+/* ===================== 다른 휴대폰 연결 (QR) =====================
+   연결된 기기에서 QR을 띄우면, 다른 휴대폰이 카메라로 찍어 GitHub 연결 정보를 한 번에 받음.
+   정보는 주소의 # 뒤에만 있어서 서버로 보내지지 않고, 열자마자 주소창에서 지움 */
+const QR = (() => {   // QR 만들기: 글자(바이트) 방식, 오류 복원 L, 버전 1~20
+  const ECC = [0,7,10,15,20,26,18,20,24,30,18,20,24,26,30,22,24,28,30,28,28], BLK = [0,1,1,1,1,1,2,2,2,2,4,4,4,4,4,6,6,6,6,7,8];
+  const gm = (x,y) => { let z = 0; for(let i=7; i>=0; i--){ z = (z<<1)^((z>>>7)*0x11d); z ^= ((y>>>i)&1)*x; } return z; };
+  const raw = v => { let r = (16*v+128)*v+64; if(v>=2){ const n = Math.floor(v/7)+2; r -= (25*n-10)*n-55; if(v>=7) r -= 36; } return r; };
+  const cap = v => Math.floor(raw(v)/8) - ECC[v]*BLK[v];
+  const MASK = [(x,y)=>(x+y)%2===0, (x,y)=>y%2===0, (x,y)=>x%3===0, (x,y)=>(x+y)%3===0, (x,y)=>(Math.floor(x/3)+Math.floor(y/2))%2===0,
+    (x,y)=>x*y%2+x*y%3===0, (x,y)=>(x*y%2+x*y%3)%2===0, (x,y)=>((x+y)%2+x*y%3)%2===0];
+  function codewords(bytes, v){
+    const bits = [], put = (n,l) => { for(let i=l-1; i>=0; i--) bits.push((n>>>i)&1); }, max = cap(v)*8;
+    put(4,4); put(bytes.length, v<10?8:16); bytes.forEach(b => put(b,8));
+    put(0, Math.min(4, max-bits.length)); put(0, (8-bits.length%8)%8);
+    for(let p=0xec; bits.length<max; p^=0xec^0x11) put(p,8);
+    const data = []; for(let i=0; i<bits.length; i+=8) data.push(parseInt(bits.slice(i,i+8).join(""),2));
+    const el = ECC[v], nb = BLK[v], total = Math.floor(raw(v)/8), short = nb-total%nb, sl = Math.floor(total/nb)-el;
+    const gen = Array(el).fill(0); gen[el-1] = 1;
+    for(let i=0, root=1; i<el; i++){ for(let j=0; j<el; j++){ gen[j] = gm(gen[j],root); if(j+1<el) gen[j] ^= gen[j+1]; } root = gm(root,2); }
+    const ds = [], es = [];
+    for(let i=0, k=0; i<nb; i++){
+      const d = data.slice(k, k += sl+(i<short?0:1)), e = Array(el).fill(0);
+      d.forEach(b => { const f = b^e.shift(); e.push(0); gen.forEach((g,j) => e[j] ^= gm(g,f)); });
+      ds.push(d); es.push(e);
+    }
+    const out = [];
+    for(let i=0; i<=sl; i++) ds.forEach(d => { if(i<d.length) out.push(d[i]); });
+    for(let i=0; i<el; i++) es.forEach(e => out.push(e[i]));
+    return out;
+  }
+  function draw(words, v, mask){
+    const n = v*4+17, m = Array.from({length:n}, () => Array(n).fill(false)), f = Array.from({length:n}, () => Array(n).fill(false));
+    const set = (x,y,b) => { m[y][x] = !!b; f[y][x] = true; };
+    for(let i=0; i<n; i++){ set(6,i,i%2===0); set(i,6,i%2===0); }
+    [[3,3],[n-4,3],[3,n-4]].forEach(([cx,cy]) => { for(let dy=-4; dy<=4; dy++) for(let dx=-4; dx<=4; dx++){ const x = cx+dx, y = cy+dy, d = Math.max(Math.abs(dx),Math.abs(dy)); if(x>=0 && x<n && y>=0 && y<n) set(x,y,d!==2 && d!==4); } });
+    if(v>1){
+      const c = Math.floor(v/7)+2, step = Math.floor((v*8+c*3+5)/(c*4-4))*2, pos = [6];
+      for(let p=n-7; pos.length<c; p-=step) pos.splice(1,0,p);
+      pos.forEach((cx,i) => pos.forEach((cy,j) => { if((i===0&&j===0)||(i===0&&j===c-1)||(i===c-1&&j===0)) return;
+        for(let dy=-2; dy<=2; dy++) for(let dx=-2; dx<=2; dx++) set(cx+dx, cy+dy, Math.max(Math.abs(dx),Math.abs(dy))!==1); }));
+    }
+    let r = 8|mask, q = r; for(let i=0; i<10; i++) q = (q<<1)^((q>>>9)*0x537);
+    const fb = ((r<<10)|q)^0x5412, bit = (k,i) => (k>>>i)&1;   // 8 = 복원 등급 L
+    for(let i=0; i<=5; i++) set(8,i,bit(fb,i));
+    set(8,7,bit(fb,6)); set(8,8,bit(fb,7)); set(7,8,bit(fb,8));
+    for(let i=9; i<15; i++) set(14-i,8,bit(fb,i));
+    for(let i=0; i<8; i++) set(n-1-i,8,bit(fb,i));
+    for(let i=8; i<15; i++) set(8,n-15+i,bit(fb,i));
+    set(8,n-8,true);
+    if(v>=7){ q = v; for(let i=0; i<12; i++) q = (q<<1)^((q>>>11)*0x1f25); const vb = (v<<12)|q;
+      for(let i=0; i<18; i++){ const a = n-11+i%3, b = Math.floor(i/3); set(a,b,bit(vb,i)); set(b,a,bit(vb,i)); } }
+    let i = 0;
+    for(let right=n-1; right>=1; right-=2){ if(right===6) right = 5;
+      for(let k=0; k<n; k++) for(let j=0; j<2; j++){ const x = right-j, y = ((right+1)&2)===0 ? n-1-k : k;
+        if(!f[y][x]){ const b = i<words.length*8 ? (words[i>>>3]>>>(7-(i&7)))&1 : 0; i++; m[y][x] = !!(b ^ (MASK[mask](x,y)?1:0)); } } }
+    return m;
+  }
+  function score(m){
+    const n = m.length; let s = 0, dark = 0;
+    for(let dir=0; dir<2; dir++) for(let a=0; a<n; a++){
+      let run = 0, last = null, line = "";
+      for(let b=0; b<n; b++){ const c = dir ? m[b][a] : m[a][b]; line += c?1:0; if(!dir && c) dark++;
+        if(c===last){ run++; if(run===5) s += 3; else if(run>5) s++; } else { run = 1; last = c; } }
+      for(let b=0; b+11<=n; b++){ const w = line.substr(b,11); if(w==="10111010000" || w==="00001011101") s += 40; }
+    }
+    for(let y=0; y<n-1; y++) for(let x=0; x<n-1; x++) if(m[y][x]===m[y][x+1] && m[y][x]===m[y+1][x] && m[y][x]===m[y+1][x+1]) s += 3;
+    return s + Math.floor(Math.abs(dark*20-n*n*10)/(n*n))*10;
+  }
+  function make(text, forced){
+    const b = Array.from(new TextEncoder().encode(text));
+    let v = 1; while(v<=20 && b.length+(v<10?2:3)>cap(v)) v++;
+    if(v>20) throw new Error("too long");
+    const w = codewords(b, v);
+    if(forced!=null) return draw(w, v, forced);
+    let best = null, bs = Infinity; for(let k=0; k<8; k++){ const m = draw(w,v,k), s = score(m); if(s<bs){ bs = s; best = m; } }
+    return best;
+  }
+  const svg = text => { const m = make(text), n = m.length+8; let p = ""; m.forEach((r,y) => r.forEach((c,x) => { if(c) p += "M"+(x+4)+" "+(y+4)+"h1v1h-1z"; }));
+    return '<svg viewBox="0 0 '+n+' '+n+'" shape-rendering="crispEdges" role="img" aria-label="연결 QR코드"><rect width="'+n+'" height="'+n+'" fill="#fff"/><path d="'+p+'" fill="#000"/></svg>'; };
+  return {make, svg};
+})();
+const Link = {
+  timer:null, got:null,
+  url(){ const g = Sync.cfg(); if(!g) return "";
+    return location.origin+location.pathname+"#link="+[g.owner, g.repo, g.branch||"main", g.path, g.icsPath||"", localStorage.getItem(LS.token)].map(s => encodeURIComponent(s).replace(/~/g,"%7E")).join("~"); },
+  read(text){   // 주소나 붙여넣은 글에서 연결 정보 꺼내기. 형식이 다르면 null
+    const m = /#link=([^\s#]+)/.exec(String(text||"")); if(!m) return null;
+    let a; try { a = m[1].split("~").map(decodeURIComponent); } catch(e){ return null; }
+    const file = s => s.length<=200 && !/[\x00-\x1f<>"\\?#]/.test(s) && !/(^|\/)\.{0,2}(\/|$)/.test(s);
+    if(a.length!==6 || !/^[A-Za-z0-9-]{1,39}$/.test(a[0]) || !/^[\w.-]{1,100}$/.test(a[1]) || /^\.+$/.test(a[1]) || !file(a[2]) || !file(a[3]) || (a[4] && !file(a[4])) || !/^\w{20,255}$/.test(a[5])) return null;
+    return {gh:{owner:a[0], repo:a[1], branch:a[2], path:a[3], icsPath:a[4]}, token:a[5]};
+  },
+  open(head, body, foot){ this.stop(); $("#lkHead").textContent = head; $("#lkBody").innerHTML = body; $("#lkFoot").innerHTML = foot; if(!$("#dlgLink").open) openSheet("#dlgLink"); },
+  stop(){ clearInterval(this.timer); this.timer = null; },
+  show(){
+    if(!Sync.cfg()){ toast("이 기기부터 연결해 주세요. 아이디·저장소·토큰을 넣고 「저장하고 연결」"); return; }
+    if(Sync.state==="err"){ toast("이 기기의 연결 오류부터 해결해 주세요."); return; }
+    if(!/^https?:$/.test(location.protocol)){ toast("인터넷 주소(https)로 연 화면에서만 만들 수 있어요."); return; }
+    let left = 60;
+    this.open("다른 휴대폰 연결", '<div class="qrbox">'+QR.svg(this.url())+'</div><p class="qrleft"><b id="lkLeft">60</b>초 뒤 사라져요</p>'+
+      '<ol class="steps"><li>연결할 휴대폰의 <b>카메라</b>로 QR을 비춰요.</li><li>뜨는 주소를 눌러 열고, 화면 안내대로 연결해요.</li></ol>'+
+      '<p class="muted">⚠️ 이 QR을 찍은 사람은 가족 일정을 보고 고칠 수 있어요. 캡처하거나 다른 사람에게 보내지 마세요.</p>', '<button class="btn grow" type="button" data-lk="close">닫기</button>');
+    this.timer = setInterval(() => { if(--left>0){ $("#lkLeft").textContent = left; return; }
+      this.open("다른 휴대폰 연결", '<p>QR이 사라졌어요. 아직 연결하지 못했다면 다시 띄워 주세요.</p>', '<button class="btn grow" type="button" data-lk="close">닫기</button><button class="btn primary grow" type="button" data-lk="show">다시 띄우기</button>'); }, 1000);
+  },
+  paste(){
+    this.got = null;
+    this.open("연결 코드 붙여넣기", '<label class="f">복사한 연결 코드<input type="password" id="lkCode" autocomplete="off" placeholder="여기를 길게 눌러 붙여넣기"></label><p class="muted">QR을 찍어 열린 화면에서 「연결 코드 복사」를 누른 뒤 붙여넣으세요.</p>',
+      '<button class="btn grow" type="button" data-lk="close">취소</button><button class="btn primary grow" type="button" data-lk="code">다음</button>');
+  },
+  ask(got, pasted){
+    if(!got){ this.got = null; toast("연결 코드가 올바르지 않아요. QR을 새로 띄워 다시 해 주세요."); return; }
+    this.got = got;
+    const g = S.gh, other = Sync.cfg() && (g.owner!==got.gh.owner || g.repo!==got.gh.repo || g.path!==got.gh.path);
+    const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1);
+    const app = navigator.standalone===true || matchMedia("(display-mode: standalone)").matches, copy = ios && !app && !pasted;
+    this.open("이 휴대폰을 연결할까요?", '<p style="margin-top:0"><b style="overflow-wrap:anywhere">'+esc(got.gh.owner+"/"+got.gh.repo)+'</b> 저장소와 일정을 주고받아요. 이 기기에 있던 일정도 함께 합쳐져요.</p>'+
+      (other?'<p><b>⚠️ 지금 연결된 '+esc(g.owner+"/"+g.repo)+' 대신 다른 곳으로 바뀝니다.</b></p>':"")+
+      (copy?'<p><b>홈 화면 앱으로 쓰신다면</b> 「연결 코드 복사」를 누르고, 홈 화면의 가족 캘린더를 열어 <b>설정 → GitHub 동기화 → 연결 코드 붙여넣기</b>를 누르세요. 아이폰은 사파리와 홈 화면 앱의 저장 공간이 따로예요.</p>':"")+
+      '<p class="muted">우리 가족이 직접 띄운 QR이 아니라면 취소하세요.</p>',
+      '<button class="btn" type="button" data-lk="close">취소</button>'+(copy?'<button class="btn primary grow" type="button" data-lk="copy">연결 코드 복사</button><button class="btn" type="button" data-lk="join">여기에 연결</button>':'<button class="btn primary grow" type="button" data-lk="join">연결하기</button>'));
+  },
+  take(){   // 주소에 연결 정보가 있으면 바로 지우고 물어봄
+    if(!location.hash.startsWith("#link=")) return false;
+    const got = this.read(location.hash); history.replaceState(null, "", "#set"); showTab("set"); setTimeout(() => this.ask(got), 0); return true;
+  },
+  async join(){
+    const got = this.got; if(!got) return;
+    $("#dlgLink").close(); $("#ghCard").open = true; await ghConnect(got.gh, got.token);
+    toast(Sync.state==="err" ? "연결하지 못했어요: "+Sync.msg : Sync.state==="ok" ? "연결됐어요. 이제 같은 일정이 보여요." : "연결하는 중이에요. 잠시만 기다려 주세요.");
+  }
+};
+$("#ghShare").addEventListener("click", () => Link.show());
+$("#ghPaste").addEventListener("click", () => Link.paste());
+$("#dlgLink").addEventListener("close", () => { if($("#dlgLink").open) return; Link.stop(); Link.got = null; $("#lkBody").innerHTML = ""; });
+$("#dlgLink").addEventListener("click", async e => {
+  const b = e.target.closest("[data-lk]"); if(!b) return;
+  const k = b.dataset.lk;
+  if(k==="close") $("#dlgLink").close();
+  else if(k==="show") Link.show();
+  else if(k==="code") Link.ask(Link.read($("#lkCode").value), true);
+  else if(k==="join") Link.join();
+  else if(k==="copy"){ const g = Link.got; if(!g) return;
+    const code = "#link="+[g.gh.owner, g.gh.repo, g.gh.branch, g.gh.path, g.gh.icsPath, g.token].map(s => encodeURIComponent(s).replace(/~/g,"%7E")).join("~");
+    try { await navigator.clipboard.writeText(code); toast("복사했어요. 홈 화면 앱을 열어 붙여넣으세요."); } catch(err){ toast("복사하지 못했어요. 다시 눌러 주세요."); } }
+});
 
 /* =====================================================================
    v3 추가 기능 (2026-12-22)
@@ -4214,7 +4376,7 @@ setInterval(() => { if(document.visibilityState==="visible"){ renderKidToday(); 
 
 $("#diDate").value = today; $("#dcBase").value = today; $("#dcA").value = today; dateCalc();
 setTimeout(() => Remind.check(), 3000);
-initSelects(); loadHero(); showTab(location.hash.slice(1) || "home"); School.build(); renderAll(); Plan.check();
+initSelects(); loadHero(); if(!Link.take()) showTab(location.hash.slice(1) || "home"); School.build(); renderAll(); Plan.check();
 loadWeather(false);
 if(Sync.cfg()) Sync.run();
 Feed.load(false);
