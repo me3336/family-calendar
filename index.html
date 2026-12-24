@@ -1262,22 +1262,26 @@ function defaultState(){
     gh: {owner:(location.hostname.match(/^([\w-]+)\.github\.io$/)||[])[1]||"", repo:/\.github\.io$/.test(location.hostname) ? "family-data" : "", branch:"main", path:"family-data.json", icsPath:""},
     showClassesOnCal:false, hideDone:false };
 }
+/* 색은 style 안에 그대로 들어가므로 #RRGGBB 꼴만 받음 (동기화·백업 파일에 섞인 HTML 차단) */
+const safeColor = (v, or) => typeof v==="string" && /^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(v) ? v : or;
 function normalize(src){
   const d = defaultState(), s = Object.assign(d, src || {});
   COLS.forEach(k => { if(!Array.isArray(s[k])) s[k] = []; });
   if(!s.members.length) s.members = d.members;
   if(!s.cals.some(c => c.id==="main")) s.cals.unshift(Object.assign(clone(MAIN_CAL), {u:1}));
-  s.cals.forEach(c => { c.name = c.name || "캘린더"; c.color = c.color || "#5b5ce2"; });
+  s.cals.forEach(c => { c.name = c.name || "캘린더"; c.color = safeColor(c.color, "#5b5ce2"); });
   ["deleted","imports","trash"].forEach(k => { if(!Array.isArray(s[k])) s[k] = []; });
   COLS.forEach(k => s[k].forEach(x => { x.id = String(x.id); if(!x.u) x.u = 1; if(x.memberId!=null) x.memberId = x.memberId ? String(x.memberId) : ""; }));
   s.events.forEach(e => { e.repeat = e.repeat || "none"; e.source = e.source || "family"; e.cat = CATS[e.cat] ? e.cat : (e.cat==="휴원"?OFF_CAT:"일반");
     e.interval = Math.max(1, +e.interval || 1); if(!Array.isArray(e.exdates)) e.exdates = []; if(e.alarm==null) e.alarm = "";
     e.important = !!e.important; e.private = !!e.private; e.count = +e.count || 0;
-    if(e.source==="family" && !e.calId) e.calId = "main"; e.color = e.color || ""; });
+    if(e.source==="family" && !e.calId) e.calId = "main"; e.color = safeColor(e.color, ""); });
   s.classes.forEach(c => { c.days = (c.days||[]).map(Number); c.type = TYPES[c.type] ? c.type : "기타"; });
-  s.members.forEach(m => { m.kid = !!m.kid; m.birth = m.birth || ""; m.lunar = !!m.lunar; });
+  s.members.forEach(m => { m.color = safeColor(m.color, "#22a06b"); m.kid = !!m.kid; m.birth = m.birth || ""; m.lunar = !!m.lunar; });
   s.todos.forEach(t => { t.important = !!t.important; });
   s.annivs.forEach(a => { a.calId = a.calId || "main"; a.kind = ANNIV_KINDS[a.kind] ? a.kind : "anniv"; a.lunar = !!a.lunar; a.lm = +a.lm || 0; a.ld = +a.ld || 0; });
+  // 되살리기·가져오기 되돌리기로 돌아올 수 있는 항목도 같은 규칙으로
+  s.trash.map(t => t && t.item).concat(...s.imports.map(b => b && Array.isArray(b.updated) ? b.updated.map(u => u && u.before) : [])).forEach(x => { if(x && x.color!=null) x.color = safeColor(x.color, x.color ? "#5b5ce2" : ""); });
   const cut = Date.now() - TRASH_DAYS*864e5; s.trash = s.trash.filter(t => t && t.at > cut);
   return s;
 }
