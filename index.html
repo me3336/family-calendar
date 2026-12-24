@@ -1264,6 +1264,22 @@ function defaultState(){
 }
 /* 색은 style 안에 그대로 들어가므로 #RRGGBB 꼴만 받음 (동기화·백업 파일에 섞인 HTML 차단) */
 const safeColor = (v, or) => typeof v==="string" && /^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(v) ? v : or;
+/* 형식이 정해진 값(날짜·시간·숫자·색)은 그 형식만 통과. 글자는 화면에 낼 때 esc() */
+const safeDate = v => { const m = /^(\d{4})-(\d{1,2})-(\d{1,2})(?!\d)/.exec(typeof v==="string" ? v : ""); return m ? m[1]+"-"+pad(+m[2])+"-"+pad(+m[3]) : ""; };
+const safeTime = v => { const m = /^(\d{1,2}):(\d{2})(?!\d)/.exec(typeof v==="string" ? v : ""); return m && +m[1]<=24 && +m[2]<60 ? pad(+m[1])+":"+m[2] : ""; };
+const safeNum = v => Number.isFinite(+v) ? +v : 0;
+function cleanItem(x){
+  if(!x || typeof x!=="object") return;
+  const each = (ks, f) => ks.forEach(k => { if(x[k]!=null) x[k] = f(x[k]); });
+  each(["date","endDate","from","until","birth","due"], safeDate);
+  each(["start","end"], safeTime);
+  each(["u","at","lm","ld","count","interval","setpos"], safeNum);
+  each(["alarm"], v => v==="" ? "" : safeNum(v));
+  each(["byday","bymonthday","bymonth","days"], v => Array.isArray(v) ? v.map(safeNum) : null);
+  each(["exdates"], v => Array.isArray(v) ? v.map(safeDate).filter(Boolean) : []);
+  each(["nth"], v => typeof v==="object" ? {n:safeNum(v.n), d:safeNum(v.d)} : null);
+  each(["color"], v => safeColor(v, v ? "#5b5ce2" : ""));
+}
 function normalize(src){
   const d = defaultState(), s = Object.assign(d, src || {});
   COLS.forEach(k => { if(!Array.isArray(s[k])) s[k] = []; });
@@ -1271,6 +1287,12 @@ function normalize(src){
   if(!s.cals.some(c => c.id==="main")) s.cals.unshift(Object.assign(clone(MAIN_CAL), {u:1}));
   s.cals.forEach(c => { c.name = c.name || "캘린더"; c.color = safeColor(c.color, "#5b5ce2"); });
   ["deleted","imports","trash"].forEach(k => { if(!Array.isArray(s[k])) s[k] = []; });
+  s.imports = s.imports.filter(b => b && typeof b==="object");
+  s.imports.forEach(b => { b.at = safeNum(b.at); if(b.undone) b.undone = safeNum(b.undone); const n = b.counts || {}; b.counts = {}; Object.keys(n).forEach(k => b.counts[k] = safeNum(n[k]));
+    (Array.isArray(b.updated) ? b.updated : []).forEach(u => cleanItem(u && u.before)); });   // 되돌리기로 돌아올 수 있는 항목
+  s.trash.forEach(t => cleanItem(t && t.item));
+  COLS.forEach(k => { s[k] = s[k].filter(x => x && typeof x==="object"); s[k].forEach(cleanItem); });
+  s.events = s.events.filter(e => e.date);   // 날짜를 알 수 없는 일정은 달력에 놓을 수 없음
   COLS.forEach(k => s[k].forEach(x => { x.id = String(x.id); if(!x.u) x.u = 1; if(x.memberId!=null) x.memberId = x.memberId ? String(x.memberId) : ""; }));
   s.events.forEach(e => { e.repeat = e.repeat || "none"; e.source = e.source || "family"; e.cat = CATS[e.cat] ? e.cat : (e.cat==="휴원"?OFF_CAT:"일반");
     e.interval = Math.max(1, +e.interval || 1); if(!Array.isArray(e.exdates)) e.exdates = []; if(e.alarm==null) e.alarm = "";
@@ -1280,8 +1302,6 @@ function normalize(src){
   s.members.forEach(m => { m.color = safeColor(m.color, "#22a06b"); m.kid = !!m.kid; m.birth = m.birth || ""; m.lunar = !!m.lunar; });
   s.todos.forEach(t => { t.important = !!t.important; });
   s.annivs.forEach(a => { a.calId = a.calId || "main"; a.kind = ANNIV_KINDS[a.kind] ? a.kind : "anniv"; a.lunar = !!a.lunar; a.lm = +a.lm || 0; a.ld = +a.ld || 0; });
-  // 되살리기·가져오기 되돌리기로 돌아올 수 있는 항목도 같은 규칙으로
-  s.trash.map(t => t && t.item).concat(...s.imports.map(b => b && Array.isArray(b.updated) ? b.updated.map(u => u && u.before) : [])).forEach(x => { if(x && x.color!=null) x.color = safeColor(x.color, x.color ? "#5b5ce2" : ""); });
   const cut = Date.now() - TRASH_DAYS*864e5; s.trash = s.trash.filter(t => t && t.at > cut);
   return s;
 }
@@ -1742,7 +1762,7 @@ function renderMembers(){
   }).join("");
   $("#memberEdit").innerHTML = S.members.map(m => '<li><button type="button" class="row" data-open-mb="'+esc(m.id)+'">'+
     '<span class="avatar sm" style="background:'+m.color+'">'+esc(initial(m))+'</span><span class="mn"><span class="ttl">'+esc(m.name)+' <span class="sub">'+esc(m.role)+(m.kid?" · 아이":"")+'</span></span>'+
-    '<span class="mt" style="display:block">'+(m.birth?m.birth.replace(/-/g,".")+(m.lunar?" (음력 생일)":""):"생일 미입력")+(m.school?" · "+esc(m.school):"")+'</span></span><span class="sub">수정 ›</span></button></li>').join("");
+    '<span class="mt" style="display:block">'+(m.birth?esc(m.birth.replace(/-/g,"."))+(m.lunar?" (음력 생일)":""):"생일 미입력")+(m.school?" · "+esc(m.school):"")+'</span></span><span class="sub">수정 ›</span></button></li>').join("");
 }
 let upWeek = 0, kidWeek = 0;
 function wkHead(ds, n){
@@ -1866,7 +1886,7 @@ function annListHtml(){
     h += '<tr'+(dd===0?' class="atoday"':"")+'><td>'+r.ds.replace(/-/g,".")+' '+wdOf(r.ds)+'</td><td class="'+(dd>0?"afut":dd<0?"apast":"")+'">'+ddl+'</td>'+
       '<td><span class="acsw" style="background:'+c.color+'"></span>'+esc(c.name)+'</td>'+
       '<td class="ac">'+(r.a?ANNIV_KINDS[r.a.kind][0]:"🎂")+' '+esc(r.label)+(rep?' <span class="arep" title="매년 반복">⟳</span>':"")+(lun?' <span class="alt">음력</span>':"")+'</td>'+
-      '<td>'+start.replace(/-/g,".")+(yrs>0?' <span class="ayr">'+yrs+'년째</span>':"")+'</td>'+
+      '<td>'+esc(start.replace(/-/g,"."))+(yrs>0?' <span class="ayr">'+yrs+'년째</span>':"")+'</td>'+
       '<td><button type="button" class="alink" '+(r.a?'data-open-an="'+esc(r.a.id)+'"':'data-open-mb="'+esc(r.m.id)+'"')+'>상세수정</button></td>'+
       '<td>'+(r.a?'<button type="button" class="adel" data-ann-del="'+esc(r.a.id)+'" aria-label="'+esc(r.a.title)+' 삭제">×</button>':'<span class="amuted" title="가족 구성원 정보에서 바꿔요">-</span>')+'</td></tr>';
   });
@@ -2168,7 +2188,7 @@ function renderKids(){
   const an = S.annivs.map(a => ({a, nx:nextAnniv(a)})).sort((x,y) => (x.nx?x.nx.dday:99999)-(y.nx?y.nx.dday:99999));
   $("#annivList").innerHTML = an.length ? '<ul class="list">'+an.map(({a, nx}) => {
     const m = mem(a.memberId), k = ANNIV_KINDS[a.kind];
-    const base = a.date.replace(/-/g,".")+(a.lunar?" · 음력 "+a.lm+"."+a.ld:"");
+    const base = esc(a.date.replace(/-/g,"."))+(a.lunar?" · 음력 "+a.lm+"."+a.ld:"");
     let right = "", sub = "";
     if(a.kind==="since"){ const n = diffDays(a.date, today)+1; sub = n>0 ? "오늘 "+n.toLocaleString()+"일째" : "시작 전"; }
     if(nx){ right = '<span class="dday'+(nx.dday>=0&&nx.dday<=7?" soon":"")+'">'+ddayLabel(nx.dday)+'</span>'; if(a.kind!=="dday") sub = (sub?sub+" · ":"")+"다음: "+esc(nx.label)+" "+fmtShort(nx.date); }
