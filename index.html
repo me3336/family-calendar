@@ -4336,8 +4336,10 @@ function renderBrief(){
   // 다음 일정 (오늘 남은 것 → 앞으로 14일)
   const td = dayItems(today, {classes:true}).filter(it => it.k==="ev" || it.k==="cls"), left = td.filter(it => it.t ? tmin(it.e||it.t) > n : it.k==="ev");
   let nx = left.find(it => it.t), nds = today;
-  if(!nx) for(let i=1; i<15 && !nx; i++){ nds = addDays(today, i); nx = dayItems(nds, {}).find(it => it.k==="ev" && !it.cont); }
-  if(nx) tile(openAttr(nx, nds), itemIcon(nx), (nds===today ? (tmin(nx.t)<=n ? "지금" : "다음") : ddayLabel(diffDays(today,nds))+" · "+fmt(nds))+(nx.t?" "+nx.t:""), esc(nx.title), nds===today ? "오늘 남은 일정 "+left.length+"개" : "오늘 남은 일정 없음", "wide");
+  const allDay = nx ? null : left.find(it => !it.t);   // 시간 있는 일정이 다 끝나도 오늘 종일 일정이 있으면 그걸 보여 줌
+  if(!nx && !allDay) for(let i=1; i<15 && !nx; i++){ nds = addDays(today, i); nx = dayItems(nds, {}).find(it => it.k==="ev" && !it.cont); }
+  if(allDay) tile(openAttr(allDay, today), itemIcon(allDay), "오늘 · 종일", esc(allDay.title), "오늘 남은 일정 "+left.length+"개", "wide");
+  else if(nx) tile(openAttr(nx, nds), itemIcon(nx), (nds===today ? (tmin(nx.t)<=n ? "지금" : "다음") : ddayLabel(diffDays(today,nds))+" · "+fmt(nds))+(nx.t?" "+nx.t:""), esc(nx.title), nds===today ? "오늘 남은 일정 "+left.length+"개" : "오늘 남은 일정 없음", "wide");
   else tile('data-smart="event"', "🌿", "일정", "2주 동안 비어 있어요", "눌러서 추가", "wide");
   // 날씨
   if(WX){ const tm = new Date().getHours()>=18, ds = addDays(today, tm?1:0), a = wxAdvice(ds);
