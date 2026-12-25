@@ -199,9 +199,9 @@ fieldset.plain:disabled input,fieldset.plain:disabled select,fieldset.plain:disa
 .tt .hc small{display:block;font-size:10px;color:var(--dim);font-weight:700}
 .tt .hc.today{background:var(--blue);color:#fff}.tt .hc.today small{color:#fff}
 .wkh .tag.tmr{background:#4f7299}
-.tt .hc.hol{color:var(--rose)}
+.tt .hc.hol{color:var(--rose)}.tt .hc.today.hol,.tt .hc.today.sun{color:#ffd6df}
 .tt .axis{position:relative}
-.tt .axis span{position:absolute;right:3px;font-size:10px;color:var(--dim);font-weight:700;transform:translateY(-50%)}
+.tt .axis span{position:absolute;right:3px;font-size:10px;color:var(--dim);font-weight:700;transform:translateY(-50%)}.tt .axis span.first{top:3px;transform:none}
 .tt .col{position:relative;border-left:1px solid var(--line)}
 .tt .blk{position:absolute;border-radius:7px;padding:2px 3px;font-size:10.5px;font-weight:800;color:#fff;overflow:hidden;line-height:1.25;border:0;text-align:left;box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .tt .blk{word-break:keep-all}
@@ -2472,7 +2472,7 @@ function renderTimetable(){
     dates.forEach(ds => { const hol = Hol.get(ds);
       html += '<div class="hc'+(ds===today?" today":"")+(hol?" hol":"")+'">'+WD[parse(ds).getDay()]+'<small>'+fmtShort(ds)+'</small></div>'; });
     const grid = 'background:repeating-linear-gradient(180deg,transparent 0 '+(60*PX-1)+'px,var(--gridln) '+(60*PX-1)+'px '+(60*PX)+'px);height:'+H+'px';
-    html += '<div class="axis" style="height:'+H+'px">';
+    html += '<div class="axis" style="height:'+H+'px"><span class="first">'+(lo/60)+'</span>';
     for(let m=lo+60; m<hi; m+=60) html += '<span style="top:'+((m-lo)*PX)+'px">'+(m/60)+'</span>';
     html += '</div>';
     dates.forEach(ds => {
