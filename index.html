@@ -661,6 +661,8 @@ select#evCal,select#qCal,select#anCal,select#annCal{font-weight:700}
 .chip,.btn,.tile,.member{transition:transform .08s ease,background-color .15s ease}
 @media (prefers-reduced-motion:reduce){.chip,.btn,.tile,.member{transition:none}.chip:active,.btn:active,.tile:active,.member:active{transform:none}}
 /* 휴대폰: 누르기 쉬운 크기 (최소 40px) */
+/* 설정 > 가족 구성원: 아바타·이름·수정 글자를 가운데 줄에 맞춤 */
+#memberEdit .row{align-items:center}
 @media (max-width:759px){ #v-cal .arrow{width:40px;height:40px} .nwbtn{height:40px;padding:0 13px} .viewseg button,.viewseg select{height:40px} .nham{border-radius:12px} }
 </style>
 <!-- 가족 기본 정보(이름·생일). 없으면 기본값으로 열립니다. -->
@@ -1862,11 +1864,11 @@ function renderMembers(){
   $("#memberList").innerHTML = S.members.map(m => {
     const nb = nextBirth(m), age = ageOf(m.birth);
     return '<li><button type="button" class="member" data-open-mb="'+esc(m.id)+'"><span class="avatar" style="background:'+m.color+'">'+esc(initial(m))+'</span>'+
-      '<span><span class="nm" style="display:block">'+esc(m.name)+' <span class="sub">'+esc(m.role)+'</span></span>'+
+      '<span><span class="nm" style="display:block">'+esc(m.name)+(m.role && m.role!==m.name ? ' <span class="sub">'+esc(m.role)+'</span>' : '')+'</span>'+
       '<span class="meta" style="display:block">'+(age!=null?"만 "+age+"세 · ":"")+(nb?'<b style="color:'+m.color+'">생일 '+ddayLabel(nb.dday)+'</b>':"생일 미입력")+'</span></span></button></li>';
   }).join("");
   $("#memberEdit").innerHTML = S.members.map(m => '<li><button type="button" class="row" data-open-mb="'+esc(m.id)+'">'+
-    '<span class="avatar sm" style="background:'+m.color+'">'+esc(initial(m))+'</span><span class="mn"><span class="ttl">'+esc(m.name)+' <span class="sub">'+esc(m.role)+(m.kid?" · 아이":"")+'</span></span>'+
+    '<span class="avatar sm" style="background:'+m.color+'">'+esc(initial(m))+'</span><span class="mn"><span class="ttl">'+esc(m.name)+' <span class="sub">'+[m.role!==m.name?esc(m.role):"", m.kid?"아이":""].filter(Boolean).join(" · ")+'</span></span>'+
     '<span class="mt" style="display:block">'+(m.birth?esc(m.birth.replace(/-/g,"."))+(m.lunar?" (음력 생일)":""):"생일 미입력")+(m.school?" · "+esc(m.school):"")+'</span></span><span class="sub">수정 ›</span></button></li>').join("");
 }
 let upWeek = 0, kidWeek = 0;
