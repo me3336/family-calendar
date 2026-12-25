@@ -324,7 +324,7 @@ table.imp input{width:20px;height:20px;accent-color:var(--blue)}
 .day .top{display:flex;align-items:flex-start;justify-content:space-between;gap:2px;height:auto;padding:4px 4px 2px;font-size:12px;line-height:16px}
 .day .num{width:auto;height:auto;border-radius:0;display:inline;color:var(--nk);flex:0 0 auto}
 .day.sun .num,.day.hol .num{color:var(--rose)}.day.sat .num{color:var(--nk)}
-.day.out{opacity:1}.day.out .top{opacity:.62}.day.out .lb,.day.out .lt{opacity:.6}
+.day.out{opacity:1;box-shadow:inset 0 0 0 999px rgba(120,135,155,.07)}.day.out .top{opacity:.86}.day.out .num{font-weight:400}.day.out.sun .top,.day.out.hol .top{opacity:1}.day.out .lb,.day.out .lt{opacity:.6}   /* 지난달·다음달 칸: 옅은 바탕으로 구분하고 날짜 글자는 읽을 수 있는 진하기(대비 4.5 이상) */
 .day.today{background:#f3f8fd}
 .day.today .num{background:none;color:inherit;font-weight:900}
 .day.sun.today .num,.day.hol.today .num{color:#e5424d}
