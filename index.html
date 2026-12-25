@@ -2608,7 +2608,9 @@ function showTab(t){
   document.body.classList.toggle("nofab", t==="set");
   window.scrollTo(0, 0); requestAnimationFrame(() => window.scrollTo(0, 0));   // #cal 로 열면 브라우저가 달력 칸으로 내려가는 것 방지
 }
-window.addEventListener("hashchange", () => Link.take() || showTab(location.hash.slice(1)));
+/* 홈 화면 아이콘을 길게 눌러 고르는 바로가기(#add = 말하듯 추가 창 바로 열기) */
+function route(h){ if(h==="add"){ showTab("home"); setTimeout(() => openSmart("event"), 0); return; } showTab(h); }
+window.addEventListener("hashchange", () => Link.take() || route(location.hash.slice(1)));
 window.addEventListener("load", () => setTimeout(() => window.scrollTo(0, 0), 0));
 
 /* ===================== 시트(폼) ===================== */
@@ -4744,7 +4746,7 @@ setInterval(() => { if(document.visibilityState!=="visible") return;
 
 $("#diDate").value = today; $("#dcBase").value = today; $("#dcA").value = today; dateCalc();
 setTimeout(() => Remind.check(), 3000);
-initSelects(); loadHero(); if(!Link.take()) showTab(location.hash.slice(1) || "home"); School.build(); renderAll(); Plan.check();
+initSelects(); loadHero(); if(!Link.take()) route(location.hash.slice(1) || "home"); School.build(); renderAll(); Plan.check();
 loadWeather(false);
 if(Sync.cfg()) Sync.run();
 Feed.load(false);
