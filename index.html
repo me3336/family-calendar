@@ -567,6 +567,7 @@ select#evCal,select#qCal,select#anCal,select#annCal{font-weight:700}
 .frow:last-child{border-bottom:0}.frow b{font-size:14px;width:104px}.frow small{flex:1 1 100%;font-size:12px;color:#64839c}
 .fs{display:flex;flex-wrap:wrap;gap:6px}.fs .chip{color:var(--blue);padding:5px 11px;min-height:36px;font-size:13px}
 .wrapc{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}
+.qdate{display:flex;flex-wrap:wrap;gap:6px;margin:-6px 0 12px}.qdate .chip{min-height:34px;padding:5px 12px;font-size:13px}
 .tsh{margin:16px 0 0;font-size:15px;font-weight:900}.tsh .muted{font-size:12.5px;font-weight:600;margin-left:4px}
 @media (min-width:820px){ .cpgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px;align-items:start} main:has(#v-kids.on):has([data-kpane=couple]:not([hidden])){max-width:1000px} }
 .evcmt{border-top:1px solid var(--line);padding:12px 0 14px}.evcmt h4{margin:0;font-size:14px}
@@ -1266,6 +1267,7 @@ input,select,textarea{background:var(--soft);color:var(--ink);border-color:var(-
       <label class="f w">일정 이름<input type="text" id="evTitle" required placeholder="예: 첫째 학예회"></label>
       <label class="f">날짜<input type="date" id="evDate" required></label>
       <label class="f">누구<select id="evMember"></select></label>
+      <div class="f w qdate" id="evQuickDate" aria-label="날짜 빠르게 고르기"><button type="button" class="chip" data-evd="t0">오늘</button><button type="button" class="chip" data-evd="t1">내일</button><button type="button" class="chip" data-evd="+1">하루 뒤</button><button type="button" class="chip" data-evd="+7">일주일 뒤</button></div>
       <label class="f">시작 시간<input type="time" id="evStart"></label>
       <label class="f">끝 시간<input type="time" id="evEnd"></label>
       <label class="f w">장소<input type="text" id="evPlace" placeholder="예: 학교 강당"></label>
@@ -4706,6 +4708,10 @@ document.addEventListener("click", e => {
   if((el = q("[data-smk]"))){ smKind = el.dataset.smk; smOff.clear(); renderSmart(); $("#smText").focus(); return; }
   if((el = q("[data-smex]"))){ $("#smText").value = el.dataset.smex; renderSmart(); $("#smText").focus(); return; }
   if((el = q("[data-me]"))){ setMe(el.dataset.me); if($("#dlgEvent").open) renderComments(); return; }
+  if((el = q("[data-evd]"))){   // 일정 창 날짜 빠르게: 여러 날 일정이면 끝나는 날도 같이 옮김
+    const d0 = $("#evDate").value || today, k = el.dataset.evd, d1 = k[0]==="t" ? addDays(today, +k.slice(1)) : addDays(d0, +k), ed = $("#evEndDate").value;
+    $("#evDate").value = d1; if(ed && ed > d0) $("#evEndDate").value = addDays(d1, diffDays(d0, ed));
+    $("#evDate").dispatchEvent(new Event("change", {bubbles:true})); toast(fmt(d1)+"로 바꿨어요."); return; }
   if((el = q("#tsPick [data-ts]"))){ TextSize.set(+el.dataset.ts); renderAll(); toast("글자 크기를 「"+el.textContent+"」로 바꿨어요."); return; }
   if((el = q("[data-scroll]"))){ $("#"+el.dataset.scroll).scrollIntoView({behavior:"smooth", block:"center"}); return; }
   if((el = q("[data-meal]"))){ openMeal(el.dataset.meal); return; }
