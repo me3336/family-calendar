@@ -2601,7 +2601,7 @@ function showTab(t){
   closeQuick();
   $$(".view").forEach(v => v.classList.toggle("on", v.id==="v-"+t));
   $$(".tab").forEach(b => b.classList.toggle("on", b.dataset.tab===t));
-  if(location.hash.slice(1)!==t) history.replaceState(null, "", "#"+t);
+  if(location.hash.slice(1)!==t) history.replaceState(history.state, "", "#"+t);
   document.body.classList.toggle("nofab", t==="set");
   window.scrollTo(0, 0); requestAnimationFrame(() => window.scrollTo(0, 0));   // #cal 로 열면 브라우저가 달력 칸으로 내려가는 것 방지
 }
@@ -2612,7 +2612,19 @@ window.addEventListener("load", () => setTimeout(() => window.scrollTo(0, 0), 0)
 function fillSelect(el, opts, val){ el.innerHTML = opts.map(o => '<option value="'+esc(o[0])+'">'+esc(o[1])+'</option>').join(""); el.value = val==null ? (opts[0]||[""])[0] : val; }
 function memberOpts(common, kidsOnly){ return (common?[["","가족 전체"]]:[]).concat(S.members.filter(m => !kidsOnly || m.kid).map(m => [m.id, m.name+" ("+m.role+")"])); }
 let sheetZ = 0;
-function openSheet(id){ const d = $(id); d._z = ++sheetZ; if(d.showModal) d.showModal(); else d.setAttribute("open",""); }
+function openSheet(id){ const d = $(id); d._z = ++sheetZ; if(d.showModal) d.showModal(); else d.setAttribute("open","");
+  if(!(history.state && history.state.sheet)) history.pushState({sheet:1}, ""); }   // 휴대폰 뒤로 가기 버튼은 창만 닫게
+/* 뒤로 가기: 열린 창이 있으면 맨 위 창만 닫고 앱은 그대로. 창을 X·저장으로 닫으면 넣어 둔 기록 한 칸을 되돌림 */
+let sheetPop = false;
+const openSheets = () => $$("dialog[open]").sort((a, b) => (b._z||0) - (a._z||0));
+window.addEventListener("popstate", () => {
+  if(sheetPop){ sheetPop = false; return; }
+  const open = openSheets(); if(!open.length) return;
+  open[0].close(); if(open.length > 1) history.pushState({sheet:1}, "");
+});
+$$("dialog").forEach(d => d.addEventListener("close", () => setTimeout(() => {
+  if(!openSheets().length && history.state && history.state.sheet){ sheetPop = true; history.back(); }
+}, 0)));
 $$("dialog [data-close]").forEach(b => b.addEventListener("click", () => b.closest("dialog").close()));
 $$("dialog.sheet").forEach(d => d.addEventListener("click", e => { if(e.target===d) d.close(); }));   // 바깥 누르면 닫기
 $$("dialog").forEach(d => d.addEventListener("close", () => { if(d.contains($("#toast"))) document.body.appendChild($("#toast")); }));
