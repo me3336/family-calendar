@@ -2,7 +2,7 @@
    1) 앱이 모르는 항목이 데이터 파일에 있으면 지우지 않고 다시 쓰는지
    2) 더 새 버전 앱이 저장한 파일이면 저장을 멈추는지
    3) 다른 휴대폰이 같은 때 저장해 충돌(409)이 나면 다시 받아 합쳐서 저장하는지
-   4) 인터넷이 끊겼을 때 알아듣기 쉬운 말로 알려 주는지
+   4) 인터넷이 끊겼을 때 오류가 아닌 '연결 대기'로 쉬운 말로 알려 주는지
    실행: python -m http.server 8000  →  node tests/sync-check.mjs http://127.0.0.1:8000 */
 import { chromium as pw } from 'playwright';
 const base = process.argv[2];
@@ -50,6 +50,6 @@ check(b.puts.length===0 && b.res.state==='err', '새 버전 앱이 저장한 파
 const c = await run(base3, { conflictOnce: rm => Object.assign({}, rm, { todos: rm.todos.concat([{id:'r2', title:'다른 휴대폰 할 일', u:9}]) }) });
 check(c.puts.length===1 && ['로컬 할 일','원격 할 일','다른 휴대폰 할 일'].every(t => c.puts[0].todos.some(x => x.title===t)), '동시에 저장해 충돌하면 다시 합쳐서 저장 (세 할 일 모두 남음)');
 const d = await run(base3, { offline:true });
-check(d.res.state==='err' && /인터넷/.test(d.res.msg) && d.res.todos.includes('로컬 할 일'), '인터넷이 끊기면 쉬운 말로 알리고 이 휴대폰 내용은 그대로');
+check(d.res.state==='net' && /인터넷/.test(d.res.msg) && d.res.todos.includes('로컬 할 일'), '인터넷이 끊기면 오류가 아닌 "연결 대기"로 알리고 이 휴대폰 내용은 그대로');
 await browser.close();
 process.exit(failed ? 1 : 0);

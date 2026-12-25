@@ -4116,7 +4116,7 @@ const Sync = {
       this.last = Date.now(); this.set("ok");
     } catch(e){
       if(e.net){   // 인터넷이 끊겼으면 1분 뒤나 다시 연결될 때 자동으로 다시 함
-        this.set("err", "인터넷이 연결되지 않아 저장을 미뤘어요. 이 휴대폰에는 저장돼 있고, 연결되면 자동으로 다시 해요.");
+        this.set("net", "인터넷이 끊겨 올리기를 미뤘어요. 이 휴대폰에는 저장돼 있고, 연결되면 자동으로 올려요.");   // 오류가 아니라 기다림으로 보여 줌
         clearTimeout(this.timer); this.timer = setTimeout(() => { if(document.visibilityState==="visible") this.run(); }, 60e3);
       } else this.set("err", e.message);
     }
@@ -4126,11 +4126,11 @@ const Sync = {
   paint(){
     const b = $("#syncBadge"); if(!b) return;
     const st = this.cfg() ? this.state : "off";
-    const L = {off:"📱 이 기기에 저장", wait:"⏳ 저장 대기", busy:"🔄 동기화 중", ok:"☁️ 동기화됨", err:"⚠️ 동기화 오류"};
+    const L = {off:"📱 이 기기에 저장", wait:"⏳ 저장 대기", busy:"🔄 동기화 중", ok:"☁️ 동기화됨", err:"⚠️ 동기화 오류", net:"📴 연결 대기"};
     b.textContent = L[st] || L.off; b.className = "sync"+(st==="ok"?" ok":st==="err"?" err":"");
     const s = $("#ghStatus");
     if(s) s.textContent = !this.cfg() ? "연결 안 됨 — 지금은 이 휴대폰에만 저장돼요." :
-      st==="err" ? "⚠️ "+this.msg : st==="ok" ? "☁️ 연결됨 · 마지막 동기화 "+new Date(this.last).toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"}) : "동기화 진행 중…";
+      st==="err" ? "⚠️ "+this.msg : st==="net" ? "📴 "+this.msg : st==="ok" ? "☁️ 연결됨 · 마지막 동기화 "+new Date(this.last).toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"}) : "동기화 진행 중…";
   }
 };
 $("#ghForm").addEventListener("submit", e => {
@@ -4145,7 +4145,7 @@ async function ghConnect(gh, tk){
   if(!Sync.cfg()){ toast("아이디·저장소·토큰을 모두 넣어 주세요."); Sync.paint(); return; }
   toast("연결하는 중…"); await Sync.run(); Feed.load(true); Feed.askNaver();
 }
-window.addEventListener("online", () => { if(Sync.cfg() && Sync.state==="err") Sync.run(); });
+window.addEventListener("online", () => { if(Sync.cfg() && (Sync.state==="err" || Sync.state==="net")) Sync.run(); });
 $("#ghSyncNow").addEventListener("click", () => Sync.cfg() ? Sync.run() : toast("먼저 GitHub 정보를 저장해 주세요."));
 $("#ghOff").addEventListener("click", async () => { if(!await askOk("이 휴대폰의 GitHub 연결(토큰)을 지울까요? 데이터는 남아요.")) return;
   localStorage.removeItem(LS.token); Sync.set("off"); renderSettings(); toast("연결을 끊었어요."); });
@@ -4279,7 +4279,7 @@ const Link = {
   async join(){
     const got = this.got; if(!got) return;
     $("#dlgLink").close(); $("#ghCard").open = true; await ghConnect(got.gh, got.token);
-    toast(Sync.state==="err" ? "연결하지 못했어요: "+Sync.msg : Sync.state==="ok" ? "연결됐어요. 이제 같은 일정이 보여요." : "연결하는 중이에요. 잠시만 기다려 주세요.");
+    toast(Sync.state==="err" || Sync.state==="net" ? "연결하지 못했어요: "+Sync.msg : Sync.state==="ok" ? "연결됐어요. 이제 같은 일정이 보여요." : "연결하는 중이에요. 잠시만 기다려 주세요.");
   }
 };
 $("#ghShare").addEventListener("click", () => Link.show());
