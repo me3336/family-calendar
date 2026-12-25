@@ -236,11 +236,11 @@ fieldset.plain:disabled input,fieldset.plain:disabled select,fieldset.plain:disa
 .qrleft{text-align:center;margin:8px 0}
 .results{list-style:none;margin:8px 0 0;padding:0}
 .results button{width:100%;text-align:left;border:1px solid var(--line);background:#fff;border-radius:12px;padding:10px 12px;margin-bottom:6px;font-weight:700;min-height:44px}
-details.card summary{font-weight:900;font-size:16px;cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;min-height:30px}
+details.card summary{font-weight:900;font-size:16px;cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;min-height:44px;margin:-7px 0}   /* 누르는 곳을 44px로 (카드 크기는 그대로) */
 details.card summary::-webkit-details-marker{display:none}
 details.card summary::after{content:"＋";margin-left:auto;color:var(--dim)}
 details.card[open] summary::after{content:"－"}
-details.card[open] summary{margin-bottom:10px}
+details.card[open] summary{margin-bottom:3px}
 
 /* 바텀시트 */
 dialog.sheet{border:0;padding:0;margin:auto auto 0;width:100%;max-width:640px;max-height:92vh;max-height:92dvh;border-radius:22px 22px 0 0;background:#fff;color:var(--ink);overflow:auto;overscroll-behavior:contain}
