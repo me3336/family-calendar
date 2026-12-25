@@ -270,6 +270,7 @@ dialog.sheet::backdrop{background:rgba(10,40,70,.45)}
 .dh{display:flex;align-items:center;gap:6px;width:100%;border:0;background:none;padding:4px 2px;font-weight:900;font-size:14px;text-align:left;min-height:36px;color:var(--ink)}
 .dh.today{color:var(--blue)}.dh.sun,.dh.hol{color:var(--rose)}.dh.sat{color:var(--blue)}
 .dh .sub{font-weight:700}.dh .wx{margin-left:auto;font-size:15px}
+.dh .none{font-weight:500;font-size:12.5px;color:var(--dim);margin-left:4px}.wkday.none{padding-top:2px;margin-top:2px}
 .dayg{position:relative;display:grid;grid-template-columns:34px 1fr;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#fff;margin-top:10px}
 .dayg .axis{position:relative;border-right:1px solid var(--line)}
 .dayg .axis span{position:absolute;right:4px;font-size:10.5px;color:var(--dim);font-weight:700;transform:translateY(-50%)}
@@ -2272,10 +2273,10 @@ function renderCalendar(){
   else renderMonth();
 }
 const dayOpts = () => ({member:calFilter, classes:S.showClassesOnCal, dues:true, f:true});
-function dayHead(ds){
+function dayHead(ds, none){   // none: 일정 없는 날은 제목 줄 옆에 '일정 없음'만 (줄 수 절반)
   const dow = parse(ds).getDay(), hol = Hol.get(ds), di = dailyIdx(ds);
   return '<button type="button" class="dh'+(ds===today?" today":"")+(dow===0?" sun":dow===6?" sat":"")+(hol?" hol":"")+'" data-dayview="'+ds+'">'+fmt(ds)+
-    (ds===today?' <span class="pill">오늘</span>':"")+(hol?' <span class="sub" style="color:var(--rose)">'+esc(hol)+'</span>':"")+
+    (ds===today?' <span class="pill">오늘</span>':"")+(hol?' <span class="sub" style="color:var(--rose)">'+esc(hol)+'</span>':"")+(none?'<span class="none">일정 없음</span>':"")+
     (di>=0?'<span class="wx">'+wxIcon(WX.fc.daily.weather_code[di])+'</span>':"")+'</button>';
 }
 function renderWeek(){
@@ -2283,7 +2284,7 @@ function renderWeek(){
   let html = "";
   for(let i=0; i<7; i++){
     const ds = addDays(s0, i), items = dayItems(ds, dayOpts());
-    html += '<div class="wkday">'+dayHead(ds)+(items.length ? '<ul class="list">'+items.map(it => itemRow(it, ds)).join("")+'</ul>' : '<p class="empty" style="padding:0 4px 4px">일정 없음</p>')+'</div>';
+    html += '<div class="wkday'+(items.length?"":" none")+'">'+dayHead(ds, !items.length)+(items.length ? '<ul class="list">'+items.map(it => itemRow(it, ds)).join("")+'</ul>' : "")+'</div>';
   }
   return html;
 }
