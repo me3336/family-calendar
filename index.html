@@ -1205,7 +1205,7 @@ input,select,textarea{background:var(--soft);color:var(--ink);border-color:var(-
       <div class="tipbox" id="dcOut2" style="margin-top:0"></div>
     </details>
 
-    <details class="card">
+    <details class="card" id="backupCard">
       <summary>💾 백업 · 복원</summary>
       <p class="muted" style="margin-top:0">일정·시간표·할 일·일기를 파일 하나로 저장합니다. 예전 HTML에서 저장한 데이터 파일도 불러올 수 있어요.</p>
       <div class="btns">
@@ -1217,6 +1217,8 @@ input,select,textarea{background:var(--soft);color:var(--ink);border-color:var(-
         <button class="btn" type="button" id="sampleBtn">예시 시간표 넣기</button>
         <button class="btn danger" type="button" id="resetBtn">이 기기 데이터 모두 지우기</button>
       </div>
+      <p class="muted" id="storeUse" style="margin:10px 0 0"></p>
+      <div class="btns" style="margin-top:8px"><button class="btn small" type="button" id="photoDel" hidden>가족사진 지우기</button></div>
     </details>
   </section>
 </main>
@@ -1564,7 +1566,14 @@ function load(){ try { const raw = localStorage.getItem(LS.data); if(raw) return
 let S = load();
 // 휴대폰 저장 공간이 꽉 차도 앱이 멈추지 않게: 저장 못 하면 false만 돌려줌
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch(e){ return false; } };
-function persist(){ try { localStorage.setItem(LS.data, JSON.stringify(S)); } catch(e){ toast("휴대폰 저장 공간이 부족합니다. 휴지통을 비우거나 지난 일정을 정리해 주세요."); } }
+function persist(){ try { localStorage.setItem(LS.data, JSON.stringify(S)); } catch(e){ toast("이 앱의 저장 공간이 꽉 찼어요. 설정 → 백업·복원에서 무엇이 많은지 보고, 휴지통을 비우거나 가족사진을 지워 주세요."); } }
+/* 이 기기에 저장된 양 (브라우저는 앱마다 보통 5MB 정도까지 저장해요) */
+function storeUseText(){
+  const kb = k => Math.round(((localStorage.getItem(k)||"").length*2)/1024);   // 글자 하나 = 2바이트로 셈
+  let all = 0; for(let i=0; i<localStorage.length; i++){ const k = localStorage.key(i); all += ((localStorage.getItem(k)||"").length + k.length)*2; }
+  const tr = Math.round(JSON.stringify(S.trash||[]).length*2/1024);
+  return "이 기기에 저장된 양: 약 "+Math.round(all/1024)+"KB (가족 데이터 "+kb(LS.data)+"KB, 그중 휴지통 "+tr+"KB · 가족사진 "+kb(LS.photo)+"KB). 보통 5MB(5,000KB) 정도까지 저장할 수 있어요.";
+}
 function commit(){ S.updatedAt = Date.now(); persist(); renderAll(); Sync.schedule(); }
 function upsert(col, item){ item.u = Date.now(); const i = S[col].findIndex(x => x.id===item.id); if(i>=0) S[col][i] = item; else S[col].push(item); commit(); }
 /* 여러 항목을 한 번에 저장 (반복 일정 회차 나누기 등) */
@@ -3895,6 +3904,10 @@ const payload = d => { const o = {}; PAYLOAD_KEYS.forEach(k => o[k] = d[k]); ret
 /* 데이터 파일에 있는데 이 앱이 모르는 항목(새 버전에서 생긴 것)은 지우지 않고 그대로 다시 씀 */
 const extraKeys = raw => { const o = {}; if(raw && typeof raw==="object" && !Array.isArray(raw)) Object.keys(raw).forEach(k => { if(!PAYLOAD_KEYS.includes(k)) o[k] = raw[k]; }); return o; };
 $("#jsonExportBtn").addEventListener("click", () => { download("가족캘린더-백업-"+today+".json", JSON.stringify(Object.assign(payload(S), {version:DATA_VERSION}), null, 2), "application/json"); toast("백업 파일을 저장했어요."); });
+const paintStore = () => { $("#storeUse").textContent = storeUseText(); $("#photoDel").hidden = !localStorage.getItem(LS.photo); };
+$("#backupCard").addEventListener("toggle", e => { if(e.target.open) paintStore(); });
+$("#photoDel").addEventListener("click", async () => { if(!await askOk("이 휴대폰에 넣은 가족사진을 지울까요? 기본 그림으로 돌아가요.", "지우기")) return;
+  localStorage.removeItem(LS.photo); loadHero(); paintStore(); toast("가족사진을 지웠어요."); });
 $("#jsonImportBtn").addEventListener("click", () => $("#jsonInput").click());
 $("#jsonInput").addEventListener("change", e => {
   const f = e.target.files[0]; if(!f) return;
