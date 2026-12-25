@@ -868,7 +868,7 @@ input,select,textarea{background:var(--soft);color:var(--ink);border-color:var(-
 #cal.dots .day .top{justify-content:center;padding:4px 0 0;height:auto}
 #cal.dots .day .num{display:inline-block;margin:0!important}
 #cal.dots .day .hn,#cal.dots .day .tn{display:block;width:100%;height:14px;line-height:14px;font-size:9.5px;text-align:center;padding:0 1px}
-#cal.dots .day .dts{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:3px;min-height:7px;padding:2px 3px 0;line-height:0}
+#cal.dots .day .dts{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:2px;min-height:7px;padding:2px 1px 0;line-height:0}
 #cal.dots .day .dts i{width:6px;height:6px;border-radius:50%;display:block}
 #cal.dots .day .dts b{font-size:9px;line-height:6px;color:var(--dim);font-weight:800}
 #cal.dots .day.out .dts{opacity:.6}
@@ -879,6 +879,7 @@ input,select,textarea{background:var(--soft);color:var(--ink);border-color:var(-
 .grab:focus-visible{outline:2px solid var(--blue2);outline-offset:2px}
 .grab[hidden]{display:none}
 @media (min-width:760px){ .grab{display:none!important} #cal.dots .day{min-height:84px} #cal.dots .day .hn,#cal.dots .day .tn{font-size:11px} #cal.dots .day .dts i{width:8px;height:8px} }
+@media (max-width:759px){ #cal:not(.dots) .day .lt{height:16px;line-height:16px;margin:1px 1px 0;border-radius:3px} }   /* 휴대폰 칩 보기: 시간 있는 일정도 옅은 색 칩으로 */
 @media (max-width:759px){ #cal:not(.dots) .day{min-height:98px} }
 @media screen and (prefers-color-scheme:dark){ .grab i{background:#4a5866} }
 </style>
@@ -2464,7 +2465,7 @@ function renderMonth(){
         const sp = it.ev ? evSpan(it.ev) : 0, os = sp ? occStart(it.ev, ds) : "", join = (it.cont && dow!==cols[0] ? " cs" : "")+(sp && os && ds < addDays(os, sp) && dow!==cols[cols.length-1] ? " ce" : "");
         return '<span class="lb'+join+'"'+at+' title="'+esc(it.title)+'" style="background:'+solid(c)+';color:'+textOn(solid(c))+'">'+(show ? pre+ic+esc(it.title) : "&nbsp;")+'</span>';
       }
-      return '<span class="lt"'+at+' title="'+esc((it.t?ampm(it.t)+" ":"")+it.title)+'" style="color:'+inkOf(c)+'">'+(wide ? '<b>'+ampm(it.t)+'</b> ' : "")+ic+esc(it.title)+'</span>';
+      return '<span class="lt"'+at+' title="'+esc((it.t?ampm(it.t)+" ":"")+it.title)+'" style="color:'+inkOf(c)+(wide ? "" : ";background:color-mix(in srgb,"+solid(c)+" 16%,transparent)")+'">'+(wide ? '<b>'+ampm(it.t)+'</b> ' : "")+ic+esc(it.title)+'</span>';
     }).join("");
     html += '<button type="button" class="day'+(out?" out":"")+(dow===0?" sun":dow===6?" sat":"")+(hol?" hol":"")+(ds===today?" today":"")+(ds===selected?" sel":"")+
       '" data-date="'+ds+'" aria-label="'+fmt(ds)+(hol?" "+esc(hol):"")+(items.length?" 일정 "+items.length+"개":"")+'">'+
