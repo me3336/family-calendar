@@ -4374,7 +4374,8 @@ function weekText(from){
   for(let i=0; i<7; i++){ const ds = addDays(from, i), hol = Hol.get(ds), items = dayItems(ds, {dues:true}).filter(it => (!it.cont || i===0) && !(it.ev && it.ev.private));
     if(!items.length && !hol) continue;
     out.push("", "▪ "+fmt(ds)+(hol?" · "+hol:""));
-    items.forEach(it => out.push("  "+itemIcon(it)+" "+(it.t ? it.t+" " : "")+it.title+(it.ev && it.ev.place ? " ("+it.ev.place+")" : ""))); }
+    items.forEach(it => { const sp = it.ev ? evSpan(it.ev) : 0, os = sp && occStart(it.ev, ds);   // 여러 날 일정은 끝나는 날도 적음
+      out.push("  "+itemIcon(it)+" "+(it.t ? it.t+(it.e ? "~"+it.e : "")+" " : "")+it.title+(sp && os ? " ("+fmt(addDays(os, sp))+"까지)" : "")+(it.ev && it.ev.place ? " ("+it.ev.place+")" : "")+(it.m ? " · "+shortName(it.m) : "")); }); }
   if(out.length===1) out.push("", "예정된 일정이 없어요.");
   return out.join("\n");
 }
