@@ -1748,9 +1748,9 @@ const evSpan = ev => (ev.endDate && ev.endDate > ev.date) ? diffDays(ev.date, ev
 function occStart(ev, ds){
   if(ds < ev.date) return "";
   const span = evSpan(ev);
-  if(!ev.repeat || ev.repeat==="none") return ds <= addDays(ev.date, span) ? ev.date : "";
+  if(!ev.repeat || ev.repeat==="none") return !span ? (ds===ev.date ? ev.date : "") : ds <= addDays(ev.date, span) ? ev.date : "";   // 하루짜리는 날짜 계산 없이 바로 비교 (일정이 많을 때 빠르게)
   const end = ruleEnd(ev);
-  if(end && ds > addDays(end, span)) return "";
+  if(end && ds > (span ? addDays(end, span) : end)) return "";
   for(let k=0; k<=span; k++){
     const s = k ? addDays(ds,-k) : ds;
     if(s < ev.date) break;
@@ -2071,7 +2071,7 @@ function renderHeader(){
   $("#todayLabel").textContent = d.getFullYear()+"년 "+fmt(today);
   $("#heroDate").textContent = (d.getMonth()+1)+"월 "+d.getDate()+"일 "+WD[d.getDay()]+"요일";
   const hol = Hol.get(today), off = offEvent("", today);
-  $("#heroSub").textContent = hol ? "🎌 오늘은 "+hol+" — 쉬는 날이에요" : off ? "🏖️ "+off.title : "오늘도 좋은 하루 보내세요.";
+  $("#heroSub").textContent = hol ? "🇰🇷 오늘은 "+hol+" — 쉬는 날이에요" : off ? "🏖️ "+off.title : "오늘도 좋은 하루 보내세요.";
 }
 function renderMembers(){
   $("#memberList").innerHTML = S.members.map(m => {
@@ -2279,7 +2279,7 @@ function renderWeek(){
 function renderDay(){
   const ds = selected, hol = Hol.get(ds), items = dayItems(ds, Object.assign(dayOpts(), {classes:true}));
   const allday = items.filter(it => !it.t), timed = items.filter(it => it.t);
-  let html = '<p class="sub" style="margin:0 0 6px">'+esc(Lunar.text(ds))+(hol?' · <span style="color:var(--rose)">🎌 '+esc(hol)+'</span>':"")+'</p>';
+  let html = '<p class="sub" style="margin:0 0 6px">'+esc(Lunar.text(ds))+(hol?' · <span style="color:var(--rose)">🇰🇷 '+esc(hol)+'</span>':"")+'</p>';
   html += allday.length ? '<ul class="list">'+allday.map(it => itemRow(it, ds)).join("")+'</ul>' : "";
   if(!items.length) html += '<p class="empty">이 날은 일정이 없어요.</p>';
   let lo = 7*60, hi = 21*60;
@@ -2410,7 +2410,7 @@ function renderSelDay(){
   $("#selTitle").textContent = fmt(selected)+(selected===today?" · 오늘":"");
   $("#selLunar").textContent = Lunar.text(selected);
   const hol = Hol.get(selected), items = dayItems(selected, {member:calFilter, classes:true, dues:true, f:true});
-  let html = hol ? '<div class="dayoff">🎌 '+esc(hol)+'</div>' : "";
+  let html = hol ? '<div class="dayoff">🇰🇷 '+esc(hol)+'</div>' : "";
   html += items.filter(it => it.k==="bday").map(it => '<div class="birth" style="background:'+it.m.color+';color:'+textOn(it.m.color)+'">🎂 '+esc(it.m.name)+' 생일이에요! 축하해 주세요</div>').join("");
   const rest = items.filter(it => it.k!=="bday");
   html += rest.length ? '<ul class="list">'+rest.map(it => itemRow(it, selected, {live:true})).join("")+'</ul>' : (items.length?"":'<p class="empty">이 날은 일정이 없어요.</p>');
