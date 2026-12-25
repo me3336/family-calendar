@@ -1286,6 +1286,7 @@ input,select,textarea{background:var(--soft);color:var(--ink);border-color:var(-
       <a class="btn google" id="evGoogle" target="_blank" rel="noopener">구글에 추가</a>
       <button class="btn" type="button" id="evNaver">네이버에 등록</button>
       <button class="btn" type="button" id="evIcs">📥 .ics</button>
+      <button class="btn" type="button" id="evDup">복사해서 새로</button>
       <button class="btn danger" type="button" id="evDelete">삭제</button>
     </div>
   </form>
@@ -2672,7 +2673,7 @@ function openEvent(ev, presetDate, occ){
   fillAlarm(ev ? ev.alarm : "");
   $("#evImp").checked = !!(ev && ev.important); $("#evPriv").checked = !!(ev && ev.private);
   $("#evPlace").value = ev ? ev.place||"" : ""; $("#evMemo").value = ev ? ev.memo||"" : "";
-  $("#evDelete").hidden = !ev; $("#evGoogle").hidden = !ev; $("#evIcs").hidden = !ev; $("#evNaver").hidden = !ev || !Sync.cfg() || !!ev.feed;
+  $("#evDelete").hidden = !ev; $("#evGoogle").hidden = !ev; $("#evIcs").hidden = !ev; $("#evDup").hidden = !ev; $("#evNaver").hidden = !ev || !Sync.cfg() || !!ev.feed;
   if(ev) $("#evGoogle").href = googleLink(evList(ev)[0]);
   const ro = !!(ev && ev.feed), srcName = ev ? (SRC_KO[ev.source]||"외부") : "";
   $("#evFields").disabled = ro; $("#evSave").hidden = ro;
@@ -2786,6 +2787,19 @@ $("#eventForm").addEventListener("submit", async e => {
   else upsert("events", Object.assign(clone(editEv), o));
   selected = o.date; calY = parse(o.date).getFullYear(); calM = parse(o.date).getMonth();
   $("#dlgEvent").close(); toast("일정을 저장했어요.");
+});
+/* 같은 내용으로 다른 날 한 번 더 (반복·댓글은 빼고 복사) */
+$("#evDup").addEventListener("click", () => {
+  const ev = editEv; if(!ev) return; const ds = $("#evDate").value || ev.date, span = evSpan(ev);
+  $("#dlgEvent").close(); openEvent(null, ds);
+  $("#evHead").textContent = "일정 추가 (복사)"; $("#evTitle").value = ev.title;
+  fillSelect($("#evCat"), Object.keys(CATS).map(k => [k, CATS[k]+" "+k]), ev.cat); fillSelect($("#evMember"), memberOpts(true), ev.memberId||"");
+  if(ev.source==="family"){ $("#evCal").value = ev.calId||"main"; paintCalSel($("#evCal")); }
+  $("#evStart").value = ev.start||""; $("#evEnd").value = ev.end||""; $("#evEndDate").value = span ? addDays(ds, span) : "";
+  $("#evPlace").value = ev.place||""; $("#evMemo").value = ev.memo||""; fillAlarm(ev.alarm);
+  $("#evImp").checked = !!ev.important; $("#evPriv").checked = !!ev.private;
+  $("#evPal").innerHTML = palHtml(ev.color||"", true); $("#evPal").dataset.val = ev.color||""; eventExtras();
+  setTimeout(() => $("#evDate").focus(), 50); toast("복사했어요. 날짜를 바꾸고 저장하세요.");
 });
 $("#evDelete").addEventListener("click", async () => {
   if(!editEv) return;
