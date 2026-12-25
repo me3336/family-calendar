@@ -3041,7 +3041,8 @@ function quickMore(){   // 쓰던 내용을 그대로 자세히 쓰기 창으로
   if(f.start){ $("#evStart").value = f.start; $("#evEnd").value = f.end; }
 }
 $("#qTitle").addEventListener("keydown", e => { if(e.key==="Enter" && !e.isComposing){ e.preventDefault(); quickSave(); } });
-$("#qAdd").addEventListener("keydown", e => { if(e.key==="Escape"){ e.stopPropagation(); closeQuick(); } });
+$("#qAdd").addEventListener("keydown", e => { if(e.key==="Escape"){ e.stopPropagation(); const ds = qDs; closeQuick();   // 키보드로 닫으면 누르던 날짜로 돌아감
+  const d = ds && document.querySelector('#cal .day[data-date="'+ds+'"]'); if(d) d.focus({preventScroll:true}); } });
 $("#qAll").addEventListener("change", qTimeUI);
 $("#qStart").addEventListener("change", () => { const s = $("#qStart").value, en = $("#qEnd").value; if(s && (!en || en <= s)){ const m = Math.min(tmin(s)+60, 23*60+59); $("#qEnd").value = pad(Math.floor(m/60))+":"+pad(m%60); } });
 WIDE.addEventListener("change", () => { $("#ncal").classList.remove("open"); closeQuick(); renderCalendar(); });
