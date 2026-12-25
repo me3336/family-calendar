@@ -1,4 +1,4 @@
-/* 휴대폰 손동작 점검: 뒤로 가기 버튼, 좌우로 밀기, 달력 칸 누르기, 홈 화면 바로가기, 창 끌어내려 닫기, 글자 크기, 지우기 확인, 닫기 전 묻기가 그대로 되는지 확인합니다.
+/* 휴대폰 손동작 점검: 뒤로 가기 버튼, 좌우로 밀기, 달력 칸 누르기, 홈 화면 바로가기, 창 끌어내려 닫기, 글자 크기, 지우기 확인, 닫기 전 묻기, 메뉴에서 탭 옮기기가 그대로 되는지 확인합니다.
    준비: npm i -D playwright && npx playwright install chromium
    실행: python -m http.server 8000  (다른 창에서)  →  node tests/mobile-check.mjs http://127.0.0.1:8000
    결과: 항목마다 OK/FAIL, 하나라도 FAIL이면 끝날 때 종료 코드 1 */
@@ -95,6 +95,10 @@ await run('7', async () => { // 7. 글자 크기(이 기기만): 「아주 크�
   await page.reload({ waitUntil:'domcontentloaded' }); await page.waitForTimeout(700); const c = await h();
   const w = await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1);
   check('글자 크기 키우기와 기억하기', b > a * 1.2 && Math.abs(c - b) < 0.2 && w, { a, b, c, w });
+  await page.waitForTimeout(3500);   // 앞 안내 문구가 사라질 때까지
+  await page.tap('[data-tab="home"]'); await page.waitForTimeout(300);
+  const toastText = await page.evaluate(() => { const t = document.getElementById('toast'); return t && t.classList.contains('show') ? t.textContent : ''; });
+  check('다른 곳을 눌러도 글자 크기 안내가 다시 뜨지 않음', !/글자 크기/.test(toastText), { toastText });
   check('오류 없음 (글자 크기)', !errs.length, errs);
   await ctx.close();
 });
@@ -106,6 +110,15 @@ await run('8', async () => { // 8. 일정을 지우며 확인 창에서 「확�
   const r = { url: page.url(), open: await page.evaluate(() => document.querySelectorAll('dialog[open]').length).catch(() => -1) };
   check('지우기 확인 뒤에도 앱이 그대로', r.url.includes('index.html') && r.open === 0, r);
   check('오류 없음 (지우기)', !errs.length, errs);
+  await ctx.close();
+});
+await run('10', async () => { // 10. 왼쪽 메뉴에서 「삭제된 일정 목록」을 누르면 설정 탭으로 가고, 되돌아가지 않음
+  const { ctx, page, errs } = await phone('cal');
+  await page.tap('#sideToggle'); await page.waitForTimeout(300);
+  await page.evaluate(() => document.getElementById('calTrash').click()); await page.waitForTimeout(800);
+  const r = await page.evaluate(() => ({ tab: document.querySelector('.view.on').id, hash: location.hash, y: Math.round(scrollY) }));
+  check('메뉴에서 다른 탭으로 옮기면 그 탭에 머묾', r.tab === 'v-set' && r.hash === '#set' && r.y > 100, r);
+  check('오류 없음 (메뉴에서 탭 옮기기)', !errs.length, errs);
   await ctx.close();
 });
 await run('9', async () => { // 9. 입력한 내용이 있으면 뒤로 가기·바깥 누르기로 닫기 전에 한 번 물어봄

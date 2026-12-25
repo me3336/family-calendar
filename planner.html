@@ -256,8 +256,12 @@ dt{color:var(--dim)}dd{margin:0;white-space:pre-line}
 "use strict";
 /* 가족 캘린더 설정의 글자 크기(이 기기만)를 여기에도 */
 (() => { let v = 1; try { v = +(localStorage.getItem("famcal-textsize") || 1); } catch(e){} if(![1.12, 1.25].includes(v)) return;
-  const walk = list => { for(const r of list){ if(r.style && r.style.fontSize && /px$/.test(r.style.fontSize)) r.style.fontSize = (Math.round(parseFloat(r.style.fontSize)*v*10)/10)+"px"; if(r.cssRules) walk(r.cssRules); } };
-  for(const ss of document.styleSheets){ try { walk(ss.cssRules); } catch(e){} } })();
+  const walk = list => { const acc = []; for(const r of list){
+      if(r.style && r.selectorText && r.style.fontSize && /px$/.test(r.style.fontSize)) acc.push(r.selectorText+"{font-size:"+(Math.round(parseFloat(r.style.fontSize)*v*10)/10)+"px"+(r.style.getPropertyPriority("font-size") ? "!important" : "")+"}");
+      else if(r.media && r.cssRules){ const inner = walk(r.cssRules); if(inner) acc.push("@media "+r.media.mediaText+"{"+inner+"}"); } }
+    return acc.join("\n"); };
+  const out = []; for(const ss of document.styleSheets){ try { out.push(walk(ss.cssRules)); } catch(e){} }
+  const st = document.createElement("style"); st.textContent = out.join("\n"); document.head.appendChild(st); })();   // 원래 규칙은 고치지 않고 덧붙임(빠름)
 /* =====================================================================
    기본 일정 (예시). 앱 안의 「일정 추가·관리」에서도 고칠 수 있고, 앱에서 고친 값이 우선합니다.
    공개 저장소에 올린다면 아이 이름·실제 시간·전화번호를 여기 적지 말고 앱 안에서 넣으세요.
@@ -510,6 +514,7 @@ const stack = [];
 function open(id){ const d = $(id); if(d.open) return; d.showModal(); d.scrollTop = 0; stack.push(d);
   if(!(history.state && history.state.sheet)) history.pushState({sheet:1}, ""); }   // 휴대폰 뒤로 가기는 맨 위 창만 닫게
 let sheetPop = false, sheetFocus = null;
+try { history.scrollRestoration = "manual"; } catch(e){}   // 창을 닫으며 기록을 되돌릴 때 화면이 튀지 않게
 window.addEventListener("popstate", () => {
   if(sheetPop){ sheetPop = false; const f = sheetFocus; sheetFocus = null;   // 되돌리기로 잃은 키보드 위치를 다시
     if(f && f!==document.body && document.contains(f)) setTimeout(() => { if(document.activeElement===document.body) f.focus({preventScroll:true}); }, 0); return; }
