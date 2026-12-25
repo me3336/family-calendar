@@ -2263,7 +2263,8 @@ function renderTimetable(){
       '<button class="btn small" type="button" id="sampleBtn2" style="margin-top:8px">예시 시간표로 시작하기</button> <a class="btn small" href="planner.html#import" style="display:inline-flex;align-items:center;text-decoration:none;margin-top:8px">네이버 매주 일정으로 만들기</a></div>';
   } else {
     let lo = 24*60, hi = 0;
-    list.forEach(c => { lo = Math.min(lo, tmin(c.start)); hi = Math.max(hi, tmin(c.end)); });
+    const wkDates = dayIdx.map(w => addDays(mon, (w+6)%7)), inWeek = list.filter(c => wkDates.some(ds => classActive(c, ds)));   // 이번 주에 실제로 있는 수업으로 시간 범위를 잡음 (아직 시작 안 한 수업 때문에 빈 줄이 생기지 않게)
+    (inWeek.length ? inWeek : list).forEach(c => { lo = Math.min(lo, tmin(c.start)); hi = Math.max(hi, tmin(c.end)); });
     lo = Math.floor(Math.min(lo, 9*60)/60)*60; hi = Math.ceil(Math.max(hi, 16*60)/60)*60;
     const PX = 0.75, H = (hi-lo)*PX;        // 1시간 = 45px
     const lanes = shownKids.filter(k => list.some(c => c.memberId===k.id));
