@@ -2726,6 +2726,8 @@ $("#eventForm").addEventListener("submit", async e => {
   const o = readEventForm();
   if(!o.title || !o.date) return;
   if(!o.endDate && o.start && o.end && o.end <= o.start){ toast("끝 시간이 시작 시간보다 늦어야 해요."); return; }
+  { const ed = $("#evEndDate").value; if(ed && ed < o.date){ toast("끝나는 날이 시작 날짜보다 빨라요. 날짜를 확인해 주세요."); return; } }
+  if(o.end && !o.start){ toast("끝 시간만 있어요. 시작 시간도 넣어 주세요."); return; }
   if(o.repeat!=="none" && o.until && o.until < o.date){ toast("반복 끝나는 날이 시작 날짜보다 빨라요."); return; }
   if(!editEv || editEv.source==="family") o.calId = $("#evCal").value || "main";
   if(!editEv){ upsert("events", Object.assign({id:newId(), source:"family", exdates:[]}, o)); }
