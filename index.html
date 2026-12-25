@@ -1512,11 +1512,11 @@ const clone = o => JSON.parse(JSON.stringify(o));
 let today = toStr(new Date());
 
 /* undo를 넘기면 「되돌리기」 버튼이 함께 나옴 */
-function toast(msg, undo){
+function toast(msg, undo, label){
   const t = $("#toast"), host = $$("dialog[open]").sort((a,b) => (a._z||0)-(b._z||0)).pop() || document.body;
   if(t.parentNode!==host) host.appendChild(t);   // 열린 시트가 화면 맨 위 층이라 그 안에 있어야 토스트가 보임
   t.textContent = msg; t.classList.toggle("act", !!undo);
-  if(undo){ const b = document.createElement("button"); b.type = "button"; b.textContent = "되돌리기"; b.addEventListener("click", () => { t.classList.remove("show"); undo(); }); t.appendChild(b); }
+  if(undo){ const b = document.createElement("button"); b.type = "button"; b.textContent = label || "되돌리기"; b.addEventListener("click", () => { t.classList.remove("show"); undo(); }); t.appendChild(b); }
   t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(()=>t.classList.remove("show"), undo ? 6000 : 2600);
 }
 /* 앱 안에서 묻기 (브라우저 기본 확인창 대신). 확인을 누르면 true */
@@ -4802,8 +4802,16 @@ function initSelects(){
   fillSelect($("#tdMember"), memberOpts(true), $("#tdMember").value||"");
   fillSelect($("#ntMember"), memberOpts(false, true), $("#ntMember").value||undefined);
 }
+/* 새 버전 알림: 앱을 켜 둔 채 며칠 쓰는 휴대폰도 새 버전을 받게. 파일 머리글(ETag·수정 시각)만 가볍게 확인, 30분에 한 번 */
+const Upd = { tag:"", t:0,
+  async sig(){ const r = await fetch("./index.html", {method:"HEAD", cache:"no-store"}); return r.ok ? (r.headers.get("etag") || r.headers.get("last-modified") || "") : ""; },
+  async init(){ try { this.tag = await this.sig(); this.t = Date.now(); } catch(e){} },
+  async check(force){ if(!this.tag || (!force && Date.now()-this.t < 30*60e3) || !navigator.onLine) return; this.t = Date.now();
+    try { const s = await this.sig(); if(s && s!==this.tag){ this.tag = s; if(!document.querySelector("dialog[open]")) toast("앱 새 버전이 나왔어요.", () => location.reload(), "새로 고침"); } } catch(e){} } };
+if(location.protocol.startsWith("http")) setTimeout(() => Upd.init(), 3000);
 document.addEventListener("visibilitychange", () => {
   if(document.visibilityState!=="visible") return;
+  Upd.check();
   const t = toStr(new Date()); if(t!==today){ today = t; selected = t; }
   Plan.check(); School.build(); renderAll(); Remind.check(); loadWeather(false); if(Sync.cfg()) Sync.run(); Feed.load(false); Feed.askNaver(); School.load(false);
 });
