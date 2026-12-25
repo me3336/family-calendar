@@ -14,7 +14,10 @@
 <link rel="icon" href="assets/icon-192.png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- 글꼴은 화면을 먼저 그린 뒤에 받아요 (느린 휴대폰 데이터에서도 첫 화면이 바로 뜨게). 받기 전에는 휴대폰 기본 한글 글꼴로 보여요 -->
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800;900&display=swap" rel="stylesheet"></noscript>
 <style>
 :root{
   --bg:#eef6fd;--card:#fff;--ink:#17324a;--dim:#6b87a0;--line:#dcecf9;
