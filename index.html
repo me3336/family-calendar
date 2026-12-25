@@ -3915,8 +3915,9 @@ const Sync = {
   cfg(){ const g = S.gh; return (g.owner && g.repo && g.path && localStorage.getItem(LS.token)) ? g : null; },
   api(p){ const g = S.gh; return "https://api.github.com/repos/"+encodeURIComponent(g.owner)+"/"+encodeURIComponent(g.repo)+"/contents/"+p.split("/").map(encodeURIComponent).join("/"); },
   hdr(){ return {"Authorization":"Bearer "+localStorage.getItem(LS.token), "Accept":"application/vnd.github+json"}; },
+  async f(url, opt){ try { return await fetch(url, opt); } catch(e){ const x = new Error("net"); x.net = true; throw x; } },   // 인터넷 끊김을 다른 오류와 구분
   async get(p){
-    const r = await fetch(this.api(p)+"?ref="+encodeURIComponent(S.gh.branch||"main"), {headers:this.hdr(), cache:"no-store"});
+    const r = await this.f(this.api(p)+"?ref="+encodeURIComponent(S.gh.branch||"main"), {headers:this.hdr(), cache:"no-store"});
     if(r.status===404) return null;
     if(r.status===401 || r.status===403) throw new Error("토큰 권한을 확인해 주세요 ("+r.status+")");
     if(!r.ok) throw new Error("GitHub 응답 "+r.status);
@@ -3924,7 +3925,7 @@ const Sync = {
   },
   async put(p, text, sha, msg){
     const body = {message:msg, content:b64enc(text), branch:S.gh.branch||"main"}; if(sha) body.sha = sha;
-    const r = await fetch(this.api(p), {method:"PUT", headers:Object.assign({"Content-Type":"application/json"}, this.hdr()), body:JSON.stringify(body)});
+    const r = await this.f(this.api(p), {method:"PUT", headers:Object.assign({"Content-Type":"application/json"}, this.hdr()), body:JSON.stringify(body)});
     if(r.status===409 || r.status===422){ const e = new Error("conflict"); e.conflict = true; throw e; }
     if(!r.ok) throw new Error("GitHub 저장 실패 "+r.status);
   },
@@ -3954,7 +3955,12 @@ const Sync = {
         } catch(e){ if(!e.conflict || attempt>=2) throw e; }   // 다른 휴대폰이 동시에 저장했으면 다시 합쳐서 저장
       }
       this.last = Date.now(); this.set("ok");
-    } catch(e){ this.set("err", e.message); }
+    } catch(e){
+      if(e.net){   // 인터넷이 끊겼으면 1분 뒤나 다시 연결될 때 자동으로 다시 함
+        this.set("err", "인터넷이 연결되지 않아 저장을 미뤘어요. 이 휴대폰에는 저장돼 있고, 연결되면 자동으로 다시 해요.");
+        clearTimeout(this.timer); this.timer = setTimeout(() => { if(document.visibilityState==="visible") this.run(); }, 60e3);
+      } else this.set("err", e.message);
+    }
     this.busy = false;
   },
   set(st, msg){ this.state = st; this.msg = msg||""; this.paint(); },
@@ -3980,6 +3986,7 @@ async function ghConnect(gh, tk){
   if(!Sync.cfg()){ toast("아이디·저장소·토큰을 모두 넣어 주세요."); Sync.paint(); return; }
   toast("연결하는 중…"); await Sync.run(); Feed.load(true); Feed.askNaver();
 }
+window.addEventListener("online", () => { if(Sync.cfg() && Sync.state==="err") Sync.run(); });
 $("#ghSyncNow").addEventListener("click", () => Sync.cfg() ? Sync.run() : toast("먼저 GitHub 정보를 저장해 주세요."));
 $("#ghOff").addEventListener("click", async () => { if(!await askOk("이 휴대폰의 GitHub 연결(토큰)을 지울까요? 데이터는 남아요.")) return;
   localStorage.removeItem(LS.token); Sync.set("off"); renderSettings(); toast("연결을 끊었어요."); });
