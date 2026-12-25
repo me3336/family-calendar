@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-네이버 캘린더 읽기 (CalDAV)
+네이버 캘린더 읽기·등록 (CalDAV)
 
 [내 PC에서 조회]  — 비밀번호는 환경변수 또는 .env 에서만 읽습니다
   python naver_caldav.py calendars [--json]
@@ -23,6 +23,8 @@
 
 사용: python3 naver_caldav.py naver.ics
       python3 naver_caldav.py naver.ics --put 새일정.ics --calendar 가족   (일정 등록, PUT)
+      python3 naver_caldav.py naver.ics --outbox naver-outbox.json        (앱이 남긴 등록·삭제 요청 처리)
+  calendars·events 명령은 읽기만 하고, --put·--outbox 는 네이버 캘린더에 일정을 쓰거나 지웁니다.
 401 이면 아이디 뒤에 @naver.com 을 붙여 한 번 더 시도합니다.
 """
 import argparse
@@ -431,7 +433,7 @@ def expand(vevents, first, last):
 
 def cli():
     day = lambda v: dt.date.fromisoformat(v)
-    ap = argparse.ArgumentParser(prog="naver_caldav.py", description="네이버 캘린더 조회 (CalDAV, 읽기 전용)")
+    ap = argparse.ArgumentParser(prog="naver_caldav.py", description="네이버 캘린더 조회 (CalDAV). 이 명령들은 읽기만 합니다 (등록·삭제는 --put·--outbox)")
     sub = ap.add_subparsers(dest="cmd", required=True)
     c = sub.add_parser("calendars", help="캘린더 목록(이름·색상·경로)")
     e = sub.add_parser("events", help="기간 일정 조회 (반복 일정 펼침, 한국 시간)")

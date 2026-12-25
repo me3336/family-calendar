@@ -40,7 +40,10 @@ jobs:
           NAVER_ID: ${{ secrets.NAVER_ID }}
           NAVER_APP_PASSWORD: ${{ secrets.NAVER_PW }}
           NAVER_WRITE_CALENDAR: ${{ vars.NAVER_WRITE_CALENDAR }}   # 비우면 이름에 「가족」이 들어간 캘린더
-        run: python3 scripts/naver_caldav.py naver.ics --outbox naver-outbox.json
+        run: |
+          cp naver-outbox.json "$RUNNER_TEMP/outbox-before.json"   # 처리 전 요청 목록 (저장할 때 처리한 것만 빼려고)
+          python3 scripts/naver_caldav.py naver.ics --outbox naver-outbox.json
+          cp naver-outbox.json "$RUNNER_TEMP/outbox-after.json"
 
       - name: 네이버 CalDAV에서 일정 읽기
         if: steps.ready.outputs.ok
@@ -53,14 +56,36 @@ jobs:
       - name: 바뀐 게 있으면 저장
         if: steps.ready.outputs.ok
         run: |
+          # 그사이 앱이 naver-outbox.json 에 새 요청을 넣었을 수 있어서, 저장 직전에 최신본을 받고
+          # 이번에 처리한 요청만 빼서 저장 (예전 방식은 둘이 겹치면 충돌로 저장이 실패했음)
           git config user.name "naver-sync"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add naver.ics
-          [ -f naver-outbox.json ] && git add naver-outbox.json
-          if git diff --cached --quiet; then
-            echo "변경 없음"
-          else
-            git commit -m "네이버 일정 갱신"
-            git pull --rebase
-            git push
-          fi
+          cp naver.ics "$RUNNER_TEMP/naver.ics"
+          branch="${GITHUB_REF_NAME:-main}"
+          for n in 1 2 3; do
+            git fetch -q origin "$branch"
+            git reset -q --hard "origin/$branch"
+            cp "$RUNNER_TEMP/naver.ics" naver.ics
+            python3 - "$RUNNER_TEMP/outbox-before.json" "$RUNNER_TEMP/outbox-after.json" naver-outbox.json <<'PY'
+          import json, sys
+          def load(p):
+              try:
+                  return json.load(open(p, encoding="utf-8"))
+              except (OSError, ValueError):
+                  return None
+          key = lambda x: json.dumps(x, sort_keys=True, ensure_ascii=False)
+          before, after, cur = (load(p) for p in sys.argv[1:4])
+          if isinstance(before, list) and isinstance(after, list) and isinstance(cur, list):
+              done = {key(x) for x in before} - {key(x) for x in after}
+              new = [x for x in cur if key(x) not in done]
+              if len(new) != len(cur):
+                  json.dump(new, open(sys.argv[3], "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+          PY
+            git add naver.ics
+            [ -f naver-outbox.json ] && git add naver-outbox.json
+            if git diff --cached --quiet; then echo "변경 없음"; exit 0; fi
+            git commit -q -m "네이버 일정 갱신"
+            if git push -q origin "HEAD:$branch"; then exit 0; fi
+            echo "다른 저장과 겹쳐서 다시 시도합니다 ($n/3)"; sleep 5
+          done
+          echo "세 번 모두 저장하지 못했습니다"; exit 1
