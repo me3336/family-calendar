@@ -664,6 +664,37 @@ select#evCal,select#qCal,select#anCal,select#annCal{font-weight:700}
 /* 설정 > 가족 구성원: 아바타·이름·수정 글자를 가운데 줄에 맞춤 */
 #memberEdit .row{align-items:center}
 @media (max-width:759px){ #v-cal .arrow{width:40px;height:40px} .nwbtn{height:40px;padding:0 13px} .viewseg button,.viewseg select{height:40px} .nham{border-radius:12px} }
+
+/* ===== 휴대폰 보기 편하게 (2026-12-25) — 한 손으로 누르기 쉬운 크기, 읽기 쉬운 글자, 가로 스크롤 없애기 ===== */
+@media (max-width:759px){
+  main{padding-left:12px;padding-right:12px}
+  .card{padding:16px 14px;margin-top:10px}
+  .card h2{font-size:17px}
+  /* 누르는 곳은 손가락 크기(44px)에 가깝게 */
+  .btn{min-height:44px}
+  .btn.small{min-height:40px;padding:7px 12px}
+  .chip{min-height:42px;padding:8px 15px;font-size:14px}
+  .seg button{min-height:40px;padding:6px 14px}
+  .toggle{min-height:44px;font-size:14px}
+  .toggle input{width:22px;height:22px}
+  .kchip{min-height:36px;padding:6px 12px;font-size:13px}
+  #photoBtn{min-height:40px}
+  /* 작은 글자는 12px 아래로 내려가지 않게 */
+  .wkh .tag,.wkh .cnt{font-size:12px;padding:2px 8px}
+  .row .tm small{font-size:12px}
+  .row .mt{font-size:13px}
+  .row .ttl{font-size:15px;line-height:1.4}
+  /* 홈 '우리 가족': 옆으로 밀지 않아도 모두 보이게 두 줄 격자로 */
+  .members{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;overflow:visible}
+  .members>li{min-width:0;display:flex}
+  .member{width:100%;min-width:0;padding:10px 10px 10px 8px;gap:8px}
+  .member>span:last-child{min-width:0}
+  .member .nm,.member .meta{overflow:hidden;text-overflow:ellipsis}
+  .member .avatar{width:36px;height:36px;font-size:15px}
+  #upSeg button,#kidWkSeg button{min-height:40px;font-size:13px;padding:6px 12px}
+  .lk small{font-size:12px}
+  .lk button{width:40px;height:40px}
+}
 </style>
 <!-- 가족 기본 정보(이름·생일). 없으면 기본값으로 열립니다. -->
 <script src="family-config.js" onerror="void 0"></script>
