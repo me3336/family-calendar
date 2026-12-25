@@ -518,7 +518,7 @@ window.addEventListener("popstate", () => {
 });
 $$("dialog").forEach(d => {
   d.addEventListener("click", e => { if(e.target===d || e.target.closest("[data-close]")) d.close(); });
-  d.addEventListener("close", () => setTimeout(() => { if(!stack.length && history.state && history.state.sheet){ sheetPop = true; sheetFocus = document.activeElement; history.back(); } }, 0));
+  d.addEventListener("close", () => setTimeout(() => { if(!sheetPop && !stack.length && history.state && history.state.sheet){ sheetPop = true; sheetFocus = document.activeElement; history.back(); } }, 0));
   d.addEventListener("close", () => { stack.splice(stack.indexOf(d), 1); if(d.contains($("#toast"))) document.body.appendChild($("#toast")); if(d.id==="dEdit" && draft && !d.open){ draft = null; render(); } });
 });
 /* 열려 있는 시트는 화면 맨 위 층이라, 토스트를 그 안으로 옮겨야 보임 */

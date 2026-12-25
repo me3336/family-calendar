@@ -1,4 +1,4 @@
-/* 휴대폰 손동작 점검: 뒤로 가기 버튼, 좌우로 밀기, 달력 칸 누르기, 홈 화면 바로가기, 창 끌어내려 닫기, 글자 크기가 그대로 되는지 확인합니다.
+/* 휴대폰 손동작 점검: 뒤로 가기 버튼, 좌우로 밀기, 달력 칸 누르기, 홈 화면 바로가기, 창 끌어내려 닫기, 글자 크기, 지우기 확인, 닫기 전 묻기가 그대로 되는지 확인합니다.
    준비: npm i -D playwright && npx playwright install chromium
    실행: python -m http.server 8000  (다른 창에서)  →  node tests/mobile-check.mjs http://127.0.0.1:8000
    결과: 항목마다 OK/FAIL, 하나라도 FAIL이면 끝날 때 종료 코드 1 */
@@ -96,6 +96,27 @@ await run('7', async () => { // 7. 글자 크기(이 기기만): 「아주 크�
   const w = await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1);
   check('글자 크기 키우기와 기억하기', b > a * 1.2 && Math.abs(c - b) < 0.2 && w, { a, b, c, w });
   check('오류 없음 (글자 크기)', !errs.length, errs);
+  await ctx.close();
+});
+await run('8', async () => { // 8. 일정을 지우며 확인 창에서 「확인」: 두 창이 한꺼번에 닫혀도 앱은 그대로
+  const { ctx, page, errs } = await phone('home');
+  const id = await page.evaluate(() => { const e = Object.assign(blankEvent(), { title:'지울 일정', date:today }); upsert('events', e); return S.events[S.events.length-1].id; });
+  await page.evaluate(id => openEvent(S.events.find(x => x.id===id)), id); await page.waitForTimeout(300);
+  await page.tap('#evDelete'); await page.waitForTimeout(300); await page.tap('#askOk'); await page.waitForTimeout(600);
+  const r = { url: page.url(), open: await page.evaluate(() => document.querySelectorAll('dialog[open]').length).catch(() => -1) };
+  check('지우기 확인 뒤에도 앱이 그대로', r.url.includes('index.html') && r.open === 0, r);
+  check('오류 없음 (지우기)', !errs.length, errs);
+  await ctx.close();
+});
+await run('9', async () => { // 9. 입력한 내용이 있으면 뒤로 가기·바깥 누르기로 닫기 전에 한 번 물어봄
+  const { ctx, page, errs } = await phone('home');
+  await page.evaluate(() => openEvent()); await page.waitForTimeout(300); await page.fill('#evTitle', '치과');
+  await back(page); const a = await openIds(page);
+  await back(page); const b = await openIds(page);
+  await page.evaluate(() => document.getElementById('dlgEvent').dispatchEvent(new MouseEvent('click', { bubbles:true }))); await page.waitForTimeout(300); const c = await openIds(page);
+  await page.tap('#askOk'); await page.waitForTimeout(500); const d = await openIds(page);
+  check('입력한 창은 닫기 전에 묻기', [...a].sort().join() === 'dlgAsk,dlgEvent' && b.join() === 'dlgEvent' && [...c].sort().join() === 'dlgAsk,dlgEvent' && d.length === 0 && page.url().includes('index.html'), { a, b, c, d });
+  check('오류 없음 (닫기 전 묻기)', !errs.length, errs);
   await ctx.close();
 });
 await browser.close();
