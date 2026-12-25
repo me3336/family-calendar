@@ -20,8 +20,8 @@
 <noscript><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800;900&display=swap" rel="stylesheet"></noscript>
 <style>
 :root{
-  --bg:#eef6fd;--card:#fff;--ink:#17324a;--dim:#6b87a0;--line:#dcecf9;
-  --blue:#1677c8;--blue2:#1b9be0;--soft:#eef7ff;--rose:#f2547d;--green:#03c75a;--amber:#f59e0b;
+  --bg:#eef6fd;--card:#fff;--ink:#17324a;--dim:#526d86;--line:#dcecf9;
+  --blue:#136fbb;--blue2:#1b9be0;--soft:#eef7ff;--rose:#d6365f;--green:#03c75a;--amber:#f59e0b;
   --r:18px;--sh:0 4px 16px rgba(22,119,200,.09);--safe:env(safe-area-inset-bottom,0px);
 }
 *{box-sizing:border-box}
@@ -175,13 +175,13 @@ fieldset.plain:disabled input,fieldset.plain:disabled select,fieldset.plain:disa
 .arrow{width:42px;height:42px;border-radius:12px;border:1px solid var(--line);background:var(--soft);color:var(--blue);font-size:20px;font-weight:900}
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;touch-action:pan-y}
 .cal .wd{text-align:center;font-size:12px;font-weight:900;color:var(--dim);padding:4px 0}
-.cal .wd.sun{color:var(--rose)}.cal .wd.sat{color:var(--blue2)}
+.cal .wd.sun{color:var(--rose)}.cal .wd.sat{color:var(--blue)}
 .day{border:0;background:transparent;border-radius:10px;min-height:66px;padding:3px 1px 2px;display:flex;flex-direction:column;align-items:stretch;gap:1px;font-size:13px;font-weight:700;color:var(--ink);overflow:hidden}
 .day .top{display:flex;align-items:center;justify-content:center;gap:1px;height:24px}
 .day .num{width:24px;height:24px;border-radius:50%;display:grid;place-items:center}
 .day .wx{font-size:11px;line-height:1}
 .day.out{opacity:.38}
-.day.sun .num,.day.hol .num{color:var(--rose)}.day.sat .num{color:var(--blue2)}
+.day.sun .num,.day.hol .num{color:var(--rose)}.day.sat .num{color:var(--blue)}
 .day.today .num{background:var(--blue);color:#fff;font-weight:900}
 .day.sel{background:#dff2ff;box-shadow:inset 0 0 0 2px var(--blue2)}
 .day .lb{font-size:9.5px;font-weight:800;line-height:1.25;border-radius:4px;padding:1px 2px;white-space:nowrap;overflow:hidden;text-overflow:clip;text-align:left}
@@ -197,7 +197,8 @@ fieldset.plain:disabled input,fieldset.plain:disabled select,fieldset.plain:disa
 .tt .hc{background:var(--soft);text-align:center;font-size:12px;font-weight:900;padding:5px 0;border-left:1px solid var(--line);line-height:1.25}
 .tt .hc:first-child{border-left:0}
 .tt .hc small{display:block;font-size:10px;color:var(--dim);font-weight:700}
-.tt .hc.today{background:var(--blue);color:#fff}.tt .hc.today small{color:#d8f0ff}
+.tt .hc.today{background:var(--blue);color:#fff}.tt .hc.today small{color:#fff}
+.wkh .tag.tmr{background:#4f7299}
 .tt .hc.hol{color:var(--rose)}
 .tt .axis{position:relative}
 .tt .axis span{position:absolute;right:3px;font-size:10px;color:var(--dim);font-weight:700;transform:translateY(-50%)}
@@ -267,7 +268,7 @@ dialog.sheet::backdrop{background:rgba(10,40,70,.45)}
 .wkday{border-top:1px solid #eef6fd;padding-top:6px;margin-top:6px}
 .wkday:first-child{border-top:0;margin-top:0;padding-top:0}
 .dh{display:flex;align-items:center;gap:6px;width:100%;border:0;background:none;padding:4px 2px;font-weight:900;font-size:14px;text-align:left;min-height:36px;color:var(--ink)}
-.dh.today{color:var(--blue)}.dh.sun,.dh.hol{color:var(--rose)}.dh.sat{color:var(--blue2)}
+.dh.today{color:var(--blue)}.dh.sun,.dh.hol{color:var(--rose)}.dh.sat{color:var(--blue)}
 .dh .sub{font-weight:700}.dh .wx{margin-left:auto;font-size:15px}
 .dayg{position:relative;display:grid;grid-template-columns:34px 1fr;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#fff;margin-top:10px}
 .dayg .axis{position:relative;border-right:1px solid var(--line)}
@@ -309,18 +310,18 @@ table.imp input{width:20px;height:20px;accent-color:var(--blue)}
 .viewseg select{flex:0 0 auto;width:auto;min-height:0;appearance:auto}
 .cal{gap:0;border-top:1px solid var(--nl);border-left:1px solid var(--nl)}
 .cal .wd{text-align:left;padding:7px 6px;font-size:12px;font-weight:400;color:var(--nk);border-right:1px solid var(--nl);border-bottom:1px solid var(--nl)}
-.cal .wd.sun{color:#e5424d}.cal .wd.sat{color:var(--nk)}
+.cal .wd.sun{color:var(--rose)}.cal .wd.sat{color:var(--nk)}
 .day{position:relative;border:0;border-right:1px solid var(--nl);border-bottom:1px solid var(--nl);border-radius:0;background:#fff;min-height:78px;padding:0 0 3px;gap:1px;font-weight:400;text-align:left;justify-content:flex-start}
 .day .top{display:flex;align-items:flex-start;justify-content:space-between;gap:2px;height:auto;padding:4px 4px 2px;font-size:12px;line-height:16px}
 .day .num{width:auto;height:auto;border-radius:0;display:inline;color:var(--nk);flex:0 0 auto}
-.day.sun .num,.day.hol .num{color:#e5424d}.day.sat .num{color:var(--nk)}
+.day.sun .num,.day.hol .num{color:var(--rose)}.day.sat .num{color:var(--nk)}
 .day.out{opacity:1}.day.out .top{opacity:.45}.day.out .lb,.day.out .lt{opacity:.6}
 .day.today{background:#f3f8fd}
 .day.today .num{background:none;color:inherit;font-weight:900}
 .day.sun.today .num,.day.hol.today .num{color:#e5424d}
 .day.sel{background:#f3f8fd;box-shadow:inset 0 0 0 1px #333}
 .day .hn,.day .tn,.day .ln{font-size:10px;line-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;text-align:right;font-weight:400}
-.day .hn{color:#e5424d}.day .tn,.day .ln{color:#999}
+.day .hn{color:var(--rose)}.day .tn,.day .ln{color:#767676}
 .day .lb{display:block;height:16px;line-height:16px;margin:0;padding:0 3px;font-size:10px;font-weight:400;color:#fff;border-radius:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .day .lt{display:block;height:15px;line-height:15px;padding:0 3px;font-size:10px;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .day .lt b{font-weight:700}
@@ -346,9 +347,9 @@ table.imp input{width:20px;height:20px;accent-color:var(--blue)}
 .mini .mh b{font-size:17px;font-weight:900}
 .mini .mnav{border:0;background:none;font-size:15px;color:#666;width:26px;height:26px}
 .mini .mg{display:grid;grid-template-columns:repeat(7,1fr);row-gap:1px;text-align:center;font-size:11px}
-.mini .mw{color:#666;padding:4px 0}.mini .mw.sun{color:#e5424d}
+.mini .mw{color:#666;padding:4px 0}.mini .mw.sun{color:var(--rose)}
 .mini .md{border:0;background:#f6f6f6;font-size:11px;height:22px;padding:0;color:var(--nk)}
-.mini .md.sun{color:#e5424d}.mini .md.out{color:#c4c4c4}
+.mini .md.sun{color:var(--rose)}.mini .md.out{color:#c4c4c4}
 .mini .md.today{box-shadow:inset 0 0 0 1px #555;background:#fff}
 .mini .md.sel{background:var(--nv);color:#fff}
 .nlink{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;text-align:left;padding:8px 18px;font-size:13px;color:var(--nk)}
@@ -362,7 +363,7 @@ table.imp input{width:20px;height:20px;accent-color:var(--blue)}
 .ncl input{width:15px;height:15px;margin:0;flex:0 0 auto}
 .ncl span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ntodo{display:flex;align-items:center;gap:6px;width:100%;margin-top:14px;border:0;border-top:1px solid var(--nl);background:none;text-align:left;padding:14px 18px;font-size:13px;color:var(--nk)}
-.ntodo span{margin-left:auto;color:#999}.ntodo b{color:var(--nv)}
+.ntodo span{margin-left:auto;color:#767676}.ntodo b{color:var(--nv)}
 
 /* PC: 네이버 캘린더와 같은 크기 */
 @media (min-width:760px){
@@ -433,13 +434,13 @@ table.imp input{width:20px;height:20px;accent-color:var(--blue)}
 .wkgrp{padding:9px 0 7px;border-top:1px solid #eef3f8}
 .wkgrp:first-child{border-top:0;padding-top:2px}
 .wkh{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:900;color:var(--ink);margin-bottom:3px}
-.wkh.sun{color:var(--rose)}.wkh.sat{color:var(--blue2)}
+.wkh.sun{color:var(--rose)}.wkh.sat{color:var(--blue)}
 .wkh .tag{font-size:11px;font-weight:900;color:#fff;background:var(--blue);border-radius:999px;padding:1px 7px}
 .wkh .hol{font-size:12px;font-weight:700;color:var(--rose)}
 .wkh .cnt{margin-left:auto;font-size:11px;font-weight:800;color:var(--blue);background:var(--soft);border-radius:999px;padding:1px 8px}
 .wkgrp.today{background:linear-gradient(90deg,#f1f8ff,transparent);margin:0 -8px;padding-left:8px;padding-right:8px;border-radius:10px}
 .wkgrp.today+.wkgrp{border-top:0}
-.wkempty{font-size:12px;color:#a3adb8;font-weight:600;padding:1px 0}
+.wkempty{font-size:12px;color:var(--dim);font-weight:600;padding:1px 0}
 .wkgrp .row{padding-top:7px;padding-bottom:7px}
 .kline{display:flex;align-items:center;gap:5px;flex-wrap:wrap;padding:3px 0}
 .avatar.xs{width:22px;height:22px;font-size:11px}
@@ -447,7 +448,7 @@ table.imp input{width:20px;height:20px;accent-color:var(--blue)}
 .kchip b{color:var(--blue);font-weight:900;margin-right:3px}
 .kchip.next{border-color:var(--blue);background:var(--soft)}
 .kchip.ev{border-style:dashed}
-.knone{font-size:12px;color:#a3adb8;font-weight:600}
+.knone{font-size:12px;color:var(--dim);font-weight:600}
 .koff{font-size:12.5px;font-weight:800;color:#c22650}
 #upSeg button,#kidWkSeg button{padding:5px 10px;font-size:12.5px;min-height:32px}
 @media (min-width:820px){ .home-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)} }
@@ -484,19 +485,19 @@ select#evCal,select#qCal,select#anCal,select#annCal{font-weight:700}
 .atbl th{background:#fafafa;font-weight:400;color:#666;padding:8px 6px;border-bottom:1px solid var(--nl);white-space:nowrap}
 .atbl td{padding:9px 6px;border-bottom:1px solid var(--nl);text-align:center;white-space:nowrap}
 .atbl td.ac,.atbl th.ac{text-align:left;white-space:normal;width:40%}
-.atbl .afut{color:#e5424d}.atbl .apast{color:#3b62d1}
+.atbl .afut{color:var(--rose)}.atbl .apast{color:#3b62d1}
 .atbl tr.atoday td{background:#f3f8fd;font-weight:700}
 .acsw{display:inline-block;width:12px;height:12px;margin-right:6px;vertical-align:-1px}
 .arep{color:#888}.alt{font-size:11px;color:#888;border:1px solid #ddd;padding:0 4px}
-.ayr{color:#999;font-size:12px;margin-left:4px}
+.ayr{color:#767676;font-size:12px;margin-left:4px}
 .alink{border:0;background:none;color:var(--nk);text-decoration:underline;font-size:12px;padding:4px}
 .adel{border:0;background:none;color:#999;font-size:16px;width:28px;height:28px}
 .amuted{color:#bbb}
-.aempty{color:#999;padding:24px 6px!important}
+.aempty{color:#767676;padding:24px 6px!important}
 @media (max-width:759px){ .al{width:auto;flex:1 1 100%;margin-top:4px} .anote{margin-left:0} .acal{min-width:0;flex:1} }
 /* ===== v3: 한눈에 보기 · 함께 · 말로 쓰는 일정 ===== */
 .brief{margin-top:12px}
-.smbar{display:flex;align-items:center;gap:10px;width:100%;border:1.5px solid #cfe5f7;background:#fbfdff;border-radius:14px;padding:0 6px 0 14px;height:50px;text-align:left;color:#5d7b95;font-size:14.5px;font-weight:600}
+.smbar{display:flex;align-items:center;gap:10px;width:100%;border:1.5px solid #cfe5f7;background:#fbfdff;border-radius:14px;padding:0 6px 0 14px;height:50px;text-align:left;color:var(--dim);font-size:14.5px;font-weight:600}
 .smbar:hover{border-color:var(--blue2)}
 .smbar span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .smbar b{background:var(--blue);color:#fff;border-radius:10px;padding:8px 14px;font-size:13px;flex:0 0 auto}
@@ -509,13 +510,13 @@ select#evCal,select#qCal,select#anCal,select#annCal{font-weight:700}
 .tile .ti{font-size:25px;line-height:1;flex:0 0 auto}
 .tile .tx{min-width:0;display:block}
 .tile small,.tile b,.tile em{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-style:normal}
-.tile small{font-size:12px;font-weight:700;color:#557691}
+.tile small{font-size:12px;font-weight:700;color:var(--dim)}
 .tile b{font-size:15px;font-weight:900}
-.tile em{font-size:12px;color:#557691;font-weight:600}
+.tile em{font-size:12px;color:var(--dim);font-weight:600}
 .tile.hot em,.tile.hot small{color:#b8264c}
 .tile.wide small,.tile.wide em{color:#eaf6ff}.tile.wide b{font-size:17px}
 @media (min-width:760px){ .tiles{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))} .tile.wide{grid-column:span 2} }
-.wkgrp.gap{padding:7px 0;color:#7d90a1;font-size:12.5px;font-weight:600}
+.wkgrp.gap{padding:7px 0;color:var(--dim);font-size:12.5px;font-weight:600}
 .row .tm.no{display:none}
 .fab{position:fixed;right:16px;bottom:calc(84px + var(--safe));z-index:45;width:56px;height:56px;border-radius:18px;border:0;background:var(--blue);color:#fff;font-size:30px;font-weight:500;line-height:1;box-shadow:0 8px 22px rgba(22,119,200,.4)}
 .toast{display:flex;align-items:center;gap:12px;width:max-content}
@@ -527,7 +528,7 @@ select#evCal,select#qCal,select#anCal,select#annCal{font-weight:700}
 .smrow{display:flex;gap:10px;align-items:flex-start;padding:10px 2px;border-bottom:1px solid #eef6fd;cursor:pointer}
 .smrow input{width:22px;height:22px;accent-color:var(--blue);flex:0 0 auto}
 .smrow .mn{min-width:0}.smrow b{display:block;font-size:15px;overflow-wrap:anywhere}
-.smrow small{display:block;font-size:12.5px;color:#557691;line-height:1.55}
+.smrow small{display:block;font-size:12.5px;color:var(--dim);line-height:1.55}
 .smrow small.wn,.confl{color:#a45f00;font-weight:700}
 .confl{background:#fff8e6;border-radius:12px;padding:9px 12px;font-size:13px;margin:0 0 10px}
 .exs{display:flex;flex-wrap:wrap;gap:6px}.exs .chip{white-space:normal;text-align:left;border-radius:14px;color:var(--ink);font-weight:700}
@@ -545,7 +546,7 @@ select#evCal,select#qCal,select#anCal,select#annCal{font-weight:700}
 .cphead{display:flex;align-items:center;gap:14px}
 .cpav{display:flex;align-items:center}.cpav .avatar{width:50px;height:50px;font-size:19px}
 .cpav i{font-style:normal;color:#fff;background:var(--rose);width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:13px;margin:0 -7px;z-index:1;border:2px solid #fff}
-.cpd{min-width:0}.cpd small,.cpd b,.cpd em{display:block;font-style:normal}.cpd small,.cpd em{font-size:12.5px;color:#557691;font-weight:700}.cpd b{font-size:19px;font-weight:900}.cpd .btn{margin-top:8px}
+.cpd{min-width:0}.cpd small,.cpd b,.cpd em{display:block;font-style:normal}.cpd small,.cpd em{font-size:12.5px;color:var(--dim);font-weight:700}.cpd b{font-size:19px;font-weight:900}.cpd .btn{margin-top:8px}
 #cpTop{background:linear-gradient(120deg,#fff3f6,#eef7ff)}
 .note{display:flex;gap:8px;align-items:flex-start;margin-top:10px}
 .note .nb{background:var(--soft);border-radius:4px 14px 14px 14px;padding:8px 12px;min-width:0;max-width:85%}
@@ -560,12 +561,12 @@ select#evCal,select#qCal,select#anCal,select#annCal{font-weight:700}
 @media (min-width:820px){ .cpgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px;align-items:start} main:has(#v-kids.on):has([data-kpane=couple]:not([hidden])){max-width:1000px} }
 .evcmt{border-top:1px solid var(--line);padding:12px 0 14px}.evcmt h4{margin:0;font-size:14px}
 
-.lkh{font-size:13px;margin:14px 0 6px;color:#557691;font-weight:800}
+.lkh{font-size:13px;margin:14px 0 6px;color:var(--dim);font-weight:800}
 .lks{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 .lk{position:relative;display:flex}.lk a{flex:1;display:flex;align-items:center;gap:9px;background:var(--soft);border-radius:12px;padding:9px 11px;text-decoration:none;color:var(--ink);min-width:0;min-height:50px}
 .lk a:hover{background:#e2f1fd}.lk a span{font-size:19px}.lk b{font-size:13.5px;min-width:0;line-height:1.3;overflow-wrap:anywhere}.lk small{display:block;font-size:11.5px;color:#64839c;font-weight:600}
-.lk button{position:absolute;right:0;top:0;border:0;background:none;color:#7d90a1;font-size:17px;width:32px;height:32px}
-.seth{font-size:13px;font-weight:900;color:#557691;margin:22px 4px -2px}
+.lk button{position:absolute;right:0;top:0;border:0;background:none;color:var(--dim);font-size:17px;width:32px;height:32px}
+.seth{font-size:13px;font-weight:900;color:var(--dim);margin:22px 4px -2px}
 .mealday{padding:10px 0;border-bottom:1px solid #eef6fd}.mealday.td b{color:var(--blue)}.mealday p{margin:4px 0 0;font-size:14.5px;line-height:1.6}
 
 /* 달력 다듬기: 배치·크기는 그대로, 모서리와 오늘 표시만 */
@@ -660,8 +661,8 @@ select#evCal,select#qCal,select#anCal,select#annCal{font-weight:700}
 /* 달력 칸: 선은 옅게, 요일은 가운데, 토요일은 파랑 */
 .cal{border-radius:12px 12px 0 0}
 .cal .wd{text-align:center;font-weight:800;color:var(--dim);background:#f8fbfe;padding:6px 0}
-.cal .wd.sat{color:var(--blue2)}
-.day.sat .num{color:var(--blue2)}
+.cal .wd.sat{color:var(--blue)}
+.day.sat .num{color:var(--blue)}
 .day.today{background:#f2f8fe}
 .day.sel{background:#eaf4fd;box-shadow:inset 0 0 0 2px var(--blue2)}
 .day .lb{border-radius:3px;margin:0 2px}
@@ -708,7 +709,11 @@ select#evCal,select#qCal,select#anCal,select#annCal{font-weight:700}
 
 /* ===== 어두운 화면 (2026-12-25) — 휴대폰이 다크 모드면 조율 화면처럼 어둡게. 아래 색 바꿈 목록은 위 규칙에서 밝은 바탕·글자색만 골라 만든 것 ===== */
 @media screen and (prefers-color-scheme:dark){   /* 인쇄할 때는 밝은 색 그대로 */
-:root{--bg:#0f151b;--card:#19222b;--ink:#e8eef4;--dim:#a3b1be;--line:#2d3a46;--soft:#222e39;--nl:#2d3a46;--nk:#e8eef4;--ctl:#3a4856;--sh:0 1px 2px rgba(0,0,0,.3);--gridln:#2d3a46;color-scheme:dark}
+:root{--bg:#0f151b;--card:#19222b;--ink:#e8eef4;--dim:#a3b1be;--line:#2d3a46;--soft:#222e39;--nl:#2d3a46;--nk:#e8eef4;--ctl:#3a4856;--sh:0 1px 2px rgba(0,0,0,.3);--gridln:#2d3a46;--rose:#f2547d;--blue:#5aaaf0;color-scheme:dark}
+.day .tn,.day .ln{color:var(--dim)}
+/* 파란 글자는 밝게, 파란 바탕(흰 글자)은 진하게 그대로 */
+.btn.primary,.chip.on,.dayset input:checked+span,.viewseg button.on{background:#136fbb;border-color:#136fbb}
+.day.today .num,.tt .hc.today,.wkh .tag,.smbar b,.fab,.filtbtn.on{background:#136fbb}
 .pill.src-g{color:#8fd8a6;background:#173323}.pill.src-fam{color:#ffb98a;background:#3a2516}.pill.src-n{color:#6fe3a4;background:#123425}.pill.src-f{color:#c4b5ff;background:#2a2347}
 /* 상단바 */
 .appbar{background:rgba(25,34,43,.96)}
@@ -831,7 +836,7 @@ body{background:var(--card)}
 .appbar{background:rgba(15,21,27,.92)}
 .tabbar{background:var(--card);border-top-color:var(--line)}
 input,select,textarea{background:var(--soft);color:var(--ink);border-color:var(--line)}
-.tt .hc.today{background:var(--blue);color:#fff}
+.tt .hc.today{background:#136fbb;color:#fff}
 .day.today{background:#1b2a39}.day.sel{background:#1f3347}
 .card{box-shadow:none}
 .toast{background:#e8eef4;color:#0f151b}
@@ -1813,7 +1818,9 @@ function dayItems(ds, opt){
 const calOf = id => S.cals.find(c => c.id===(id||"main")) || S.cals[0] || MAIN_CAL;
 /* 밝은 색 위에는 진한 글씨 */
 function lum(hex){ const m = /^#?([0-9a-f]{6})$/i.exec(hex||""); if(!m) return 0; const n = parseInt(m[1],16); return (0.299*(n>>16) + 0.587*((n>>8)&255) + 0.114*(n&255))/255; }
-const textOn = c => lum(c) > 0.72 ? "#333" : "#fff";
+// 바탕색 위 글자: 흰색과 진한 남색 중 더 잘 보이는 쪽 (WCAG 대비 기준)
+function relLum(hex){ const m = /^#?([0-9a-f]{6})$/i.exec(hex||""); if(!m) return 0; const n = parseInt(m[1],16); return [n>>16, (n>>8)&255, n&255].reduce((a,v,i) => { v /= 255; return a + [0.2126,0.7152,0.0722][i]*(v<=0.03928 ? v/12.92 : Math.pow((v+0.055)/1.055, 2.4)); }, 0); }
+const textOn = c => { const L = relLum(c); return 1.05/(L+0.05) >= (L+0.05)/0.0659 ? "#fff" : "#1b2733"; };
 const inkOf = c => lum(c) > 0.72 ? "#666" : c;
 /* 네이버·구글·파일에서 가져온 일정은 제목으로 종류를 나눠 색을 다르게. 매주 가는 수업·학원은 이름마다 다른 색 */
 const TINT_KINDS = [
@@ -2041,18 +2048,18 @@ function renderHeader(){
 function renderMembers(){
   $("#memberList").innerHTML = S.members.map(m => {
     const nb = nextBirth(m), age = ageOf(m.birth);
-    return '<li><button type="button" class="member" data-open-mb="'+esc(m.id)+'"><span class="avatar" style="background:'+m.color+'">'+esc(initial(m))+'</span>'+
+    return '<li><button type="button" class="member" data-open-mb="'+esc(m.id)+'"><span class="avatar" style="background:'+m.color+';color:'+textOn(m.color)+'">'+esc(initial(m))+'</span>'+
       '<span><span class="nm" style="display:block">'+esc(m.name)+(m.role && m.role!==m.name ? ' <span class="sub">'+esc(m.role)+'</span>' : '')+'</span>'+
       '<span class="meta" style="display:block">'+(age!=null?"만 "+age+"세 · ":"")+(nb?'<b style="color:'+m.color+'">생일 '+ddayLabel(nb.dday)+'</b>':"생일 미입력")+'</span></span></button></li>';
   }).join("");
   $("#memberEdit").innerHTML = S.members.map(m => '<li><button type="button" class="row" data-open-mb="'+esc(m.id)+'">'+
-    '<span class="avatar sm" style="background:'+m.color+'">'+esc(initial(m))+'</span><span class="mn"><span class="ttl">'+esc(m.name)+' <span class="sub">'+[m.role!==m.name?esc(m.role):"", m.kid?"아이":""].filter(Boolean).join(" · ")+'</span></span>'+
+    '<span class="avatar sm" style="background:'+m.color+';color:'+textOn(m.color)+'">'+esc(initial(m))+'</span><span class="mn"><span class="ttl">'+esc(m.name)+' <span class="sub">'+[m.role!==m.name?esc(m.role):"", m.kid?"아이":""].filter(Boolean).join(" · ")+'</span></span>'+
     '<span class="mt" style="display:block">'+(m.birth?esc(m.birth.replace(/-/g,"."))+(m.lunar?" (음력 생일)":""):"생일 미입력")+(m.school?" · "+esc(m.school):"")+'</span></span><span class="sub">수정 ›</span></button></li>').join("");
 }
 let upWeek = 0, kidWeek = 0;
 function wkHead(ds, n){
   const i = diffDays(today, ds), dow = parse(ds).getDay(), hol = Hol.get(ds);
-  return '<div class="wkh'+(dow===0||hol?" sun":dow===6?" sat":"")+'">'+(i===0?'<span class="tag">오늘</span>':i===1?'<span class="tag" style="background:#7aa7d6">내일</span>':"")+
+  return '<div class="wkh'+(dow===0||hol?" sun":dow===6?" sat":"")+'">'+(i===0?'<span class="tag">오늘</span>':i===1?'<span class="tag tmr">내일</span>':"")+
     fmt(ds)+(hol?' <span class="hol">'+esc(hol)+'</span>':"")+(n?'<span class="cnt">'+n+'</span>':"")+'</div>';
 }
 const openAttr = (it, ds) => it.k==="ev" ? ' data-open-ev="'+esc(it.ev.id)+'" data-ds="'+ds+'"' : it.k==="cls" ? ' data-open-cls="'+esc(it.c.id)+'"' :
@@ -2073,7 +2080,7 @@ function renderKidToday(){
       const body = off ? '<span class="koff">🏖️ '+esc(off.title)+'</span>' :
         items.length ? items.map(it => '<button type="button" class="kchip'+(it===next?" next":"")+(it.k==="ev"?" ev":"")+'"'+openAttr(it, ds)+' title="'+esc((it.t?it.t+" ":"")+it.title)+'">'+
           (it.t?'<b>'+it.t+'</b>':"")+itemIcon(it)+" "+esc(it.title)+'</button>').join("") : '<span class="knone">없음</span>';
-      return '<div class="kline"><span class="avatar xs" style="background:'+k.color+'" title="'+esc(k.name)+'">'+esc(initial(k))+'</span>'+body+'</div>';
+      return '<div class="kline"><span class="avatar xs" style="background:'+k.color+';color:'+textOn(k.color)+'" title="'+esc(k.name)+'">'+esc(initial(k))+'</span>'+body+'</div>';
     }).join("");
     total += cnt;
     const allOff = !cnt && ks.every(k => !offEvent(k.id, ds));
@@ -2263,7 +2270,7 @@ function renderDay(){
   if(ds===today){ const nm = nowMin(); if(nm>=lo && nm<=hi) html += '<div class="nowline" style="top:'+((nm-lo)*PX)+'px" aria-hidden="true"></div>'; }
   placed.forEach(p => {
     const it = p.it, open = it.k==="ev" ? 'data-open-ev="'+esc(it.ev.id)+'" data-ds="'+ds+'"' : it.k==="cls" ? 'data-open-cls="'+esc(it.c.id)+'"' : 'data-goto="kids"';
-    html += '<button type="button" class="blk" '+open+' style="top:'+((p.s-lo)*PX)+'px;height:'+Math.max(22,(p.e-p.s)*PX-2)+'px;left:calc('+(p.li*100/n)+'% + 3px);width:calc('+(100/n)+'% - 6px);background:'+itemColor(it)+'">'+
+    html += '<button type="button" class="blk" '+open+' style="top:'+((p.s-lo)*PX)+'px;height:'+Math.max(22,(p.e-p.s)*PX-2)+'px;left:calc('+(p.li*100/n)+'% + 3px);width:calc('+(100/n)+'% - 6px);background:'+itemColor(it)+';color:'+textOn(itemColor(it))+'">'+
       itemIcon(it)+' '+esc(it.title)+'<small>'+esc(it.t)+(it.e?"~"+esc(it.e):"")+(it.ev&&it.ev.place?" · "+esc(it.ev.place):"")+'</small></button>';
   });
   return html+'</div></div>';
@@ -2374,7 +2381,7 @@ function renderSelDay(){
   $("#selLunar").textContent = Lunar.text(selected);
   const hol = Hol.get(selected), items = dayItems(selected, {member:calFilter, classes:true, dues:true, f:true});
   let html = hol ? '<div class="dayoff">🎌 '+esc(hol)+'</div>' : "";
-  html += items.filter(it => it.k==="bday").map(it => '<div class="birth" style="background:'+it.m.color+'">🎂 '+esc(it.m.name)+' 생일이에요! 축하해 주세요</div>').join("");
+  html += items.filter(it => it.k==="bday").map(it => '<div class="birth" style="background:'+it.m.color+';color:'+textOn(it.m.color)+'">🎂 '+esc(it.m.name)+' 생일이에요! 축하해 주세요</div>').join("");
   const rest = items.filter(it => it.k!=="bday");
   html += rest.length ? '<ul class="list">'+rest.map(it => itemRow(it, selected, {live:true})).join("")+'</ul>' : (items.length?"":'<p class="empty">이 날은 일정이 없어요.</p>');
   $("#selDay").innerHTML = html;
@@ -2432,7 +2439,7 @@ function renderTimetable(){
       act.forEach(c => {
         const k = mem(c.memberId), sb = sub.get(c.id), n = (lanes.length || 1)*sb.n, li = Math.max(0, lanes.indexOf(k))*sb.n + sb.i;
         const top = (tmin(c.start)-lo)*PX, h = Math.max(18, (tmin(c.end)-tmin(c.start))*PX - 2);
-        html += '<button type="button" class="blk'+(sb.n>1?' dup':'')+(n>1?' narrow':'')+'" title="'+esc(c.name+" "+c.start+"~"+c.end+(sb.n>1?" (겹침)":""))+'" data-open-cls="'+esc(c.id)+'" style="top:'+top+'px;height:'+h+'px;left:calc('+(li*100/n)+'% + 2px);width:calc('+(100/n)+'% - 4px);background:'+(lanes.length>1 ? k.color : clsColor(c))+'">'+
+        html += '<button type="button" class="blk'+(sb.n>1?' dup':'')+(n>1?' narrow':'')+'" title="'+esc(c.name+" "+c.start+"~"+c.end+(sb.n>1?" (겹침)":""))+'" data-open-cls="'+esc(c.id)+'" style="top:'+top+'px;height:'+h+'px;left:calc('+(li*100/n)+'% + 2px);width:calc('+(100/n)+'% - 4px);background:'+(lanes.length>1 ? k.color : clsColor(c))+';color:'+textOn(lanes.length>1 ? k.color : clsColor(c))+'">'+
           (n>1 ? (h>=60 ? '<span class="ic">'+TYPES[c.type]+'</span>' : '')+esc(c.name.replace(/\s*[(（][^)）]*[)）]\s*/g,"").replace(/\s+/g,"") || c.name) : TYPES[c.type]+esc(c.name))+(h>34 && n===1?'<small>'+esc(c.start)+'~'+esc(c.end)+'</small>':"")+'</button>';
       });
       html += '</div>';
@@ -2442,7 +2449,7 @@ function renderTimetable(){
   // 등록 목록 (아이별)
   $("#ttList").innerHTML = shownKids.map(k => {
     const cl = S.classes.filter(c => c.memberId===k.id).sort((a,b) => (Math.min(...a.days.map(d=>(d+6)%7))-Math.min(...b.days.map(d=>(d+6)%7))) || byTime(a,b));
-    return '<div class="kidblock"><div class="kidname"><span class="avatar sm" style="background:'+k.color+'">'+esc(initial(k))+'</span>'+esc(k.name)+'</div>'+
+    return '<div class="kidblock"><div class="kidname"><span class="avatar sm" style="background:'+k.color+';color:'+textOn(k.color)+'">'+esc(initial(k))+'</span>'+esc(k.name)+'</div>'+
       (cl.length ? '<ul class="list">'+cl.map(c => {
         const days = [1,2,3,4,5,6,0].filter(d => c.days.includes(d)).map(d => WD[d]).join("·");
         const per = (c.from||c.until) ? " · "+(c.from?fmtShort(c.from):"")+"~"+(c.until?fmtShort(c.until):"") : "";
@@ -2471,7 +2478,7 @@ function renderKids(){
       const l = (kind==="todo" && S.hideDone) ? all.filter(x => !x.done) : all;
       l.sort((a,b) => ((kind==="todo"?a.done:a.checked)-(kind==="todo"?b.done:b.checked)) || ((b.important?1:0)-(a.important?1:0)) || (a.due||"9").localeCompare(b.due||"9"));
       const left = all.filter(x => !(kind==="todo"?x.done:x.checked)).length;
-      return '<div class="card"><div class="h2row">'+(m?'<span class="avatar sm" style="background:'+m.color+'">'+esc(initial(m))+'</span>':"")+'<h2>'+(m?esc(m.name):"가족 공통")+'</h2><span class="sub">남은 '+left+'건</span></div>'+
+      return '<div class="card"><div class="h2row">'+(m?'<span class="avatar sm" style="background:'+m.color+';color:'+textOn(m.color)+'">'+esc(initial(m))+'</span>':"")+'<h2>'+(m?esc(m.name):"가족 공통")+'</h2><span class="sub">남은 '+left+'건</span></div>'+
         l.map(x => checkLine(kind, x)).join("")+
         (m?'<form class="quick" data-quick="'+col+':'+esc(m.id)+'"><input type="text" placeholder="'+esc(shortName(m))+' '+(kind==="todo"?"할 일":"통신문")+' 빠르게 추가" aria-label="빠른 추가"><button class="btn" type="submit">추가</button></form>':"")+'</div>';
     }).join("");
@@ -4153,7 +4160,7 @@ const parents = () => S.members.filter(m => !m.kid);
 const me = () => mem(localStorage.getItem(ME_KEY)||"") || null;
 function setMe(id){ lsSet(ME_KEY, id); renderAll(); const m = mem(id); if(m) toast(shortName(m)+"(으)로 설정했어요."); }
 const mePicker = () => '<div class="mepick"><span>이 기기는 누가 쓰나요?</span>'+S.members.map(m => '<button type="button" class="chip" data-me="'+esc(m.id)+'">'+esc(shortName(m))+'</button>').join("")+'</div>';
-const whoAvatar = id => { const m = mem(id); return '<span class="avatar xs" style="background:'+(m?m.color:"#9bb3c7")+'" title="'+esc(m?m.name:"가족")+'">'+esc(initial(m))+'</span>'; };
+const whoAvatar = id => { const m = mem(id); return '<span class="avatar xs" style="background:'+(m?m.color:"#9bb3c7")+';color:'+textOn(m?m.color:"#9bb3c7")+'" title="'+esc(m?m.name:"가족")+'">'+esc(initial(m))+'</span>'; };
 
 /* ---------- 말로 쓰는 일정 ("내일 오후 3시 첫째 치과") ---------- */
 const DOWS = "일월화수목금토";
@@ -4397,7 +4404,7 @@ function freeSlots(mode){
 }
 function renderCouple(){
   const ps = parents().slice(0,2), w = wedding(), my = me();
-  let top = '<div class="cphead"><div class="cpav">'+ps.map(m => '<span class="avatar" style="background:'+m.color+'">'+esc(initial(m))+'</span>').join('<i>♥</i>')+'</div>';
+  let top = '<div class="cphead"><div class="cpav">'+ps.map(m => '<span class="avatar" style="background:'+m.color+';color:'+textOn(m.color)+'">'+esc(initial(m))+'</span>').join('<i>♥</i>')+'</div>';
   if(w){ const n = diffDays(w.date, today)+1, x = nextAnniv(Object.assign({}, w, {kind:"anniv"})); top += '<div class="cpd"><small>'+esc(w.title)+'</small><b>함께한 지 '+n.toLocaleString()+'일</b>'+(x?'<em>'+esc(fmt(x.date))+' '+esc(x.label)+' · '+ddayLabel(x.dday)+'</em>':"")+'</div>'; }
   else top += '<div class="cpd"><b>결혼기념일을 넣어 보세요</b><em>함께한 날수와 다음 기념일이 여기 나와요.</em><button type="button" class="btn small" id="addWed">💍 결혼기념일 추가</button></div>';
   $("#cpTop").innerHTML = top+'</div>';
