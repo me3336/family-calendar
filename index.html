@@ -2839,11 +2839,12 @@ $("#classForm").addEventListener("submit", e => {
   const days = $$("#clDays input:checked").map(i => +i.value);
   if(!days.length){ toast("요일을 하나 이상 골라 주세요."); return; }
   if($("#clEnd").value <= $("#clStart").value){ toast("끝 시간이 시작 시간보다 늦어야 해요."); return; }
+  if($("#clFrom").value && $("#clUntil").value && $("#clUntil").value < $("#clFrom").value){ toast("끝나는 날이 시작하는 날보다 빨라요. 날짜를 확인해 주세요."); return; }
   const c = Object.assign(editCl ? clone(editCl) : {id:newId()}, {
     memberId:$("#clMember").value, type:$("#clType").value, name:$("#clName").value.trim(), days, start:$("#clStart").value, end:$("#clEnd").value,
     who:$("#clWho").value.trim(), place:$("#clPlace").value.trim(), from:$("#clFrom").value, until:$("#clUntil").value,
     memo:$("#clMemo").value.trim(), onHoliday:$("#clHoliday").checked });
-  if(!c.name || !c.memberId) return;
+  if(!c.name || !c.memberId){ toast(!c.name ? "수업 이름을 넣어 주세요." : "누구 시간표인지 골라 주세요."); return; }
   upsert("classes", c); $("#dlgClass").close(); toast("시간표에 저장했어요.");
 });
 $("#clDelete").addEventListener("click", async () => { if(editCl && await askOk("「"+editCl.name+"」을(를) 시간표에서 지울까요?")){ removeItem("classes", editCl.id); $("#dlgClass").close(); toast("삭제했어요."); } });
