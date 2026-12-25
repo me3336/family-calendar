@@ -3,8 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="light">
-<meta name="theme-color" content="#eef6fd">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#eef6fd" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f151b" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="가족캘린더">
@@ -694,6 +695,141 @@ select#evCal,select#qCal,select#anCal,select#annCal{font-weight:700}
   #upSeg button,#kidWkSeg button{min-height:40px;font-size:13px;padding:6px 12px}
   .lk small{font-size:12px}
   .lk button{width:40px;height:40px}
+}
+
+/* ===== 어두운 화면 (2026-12-25) — 휴대폰이 다크 모드면 조율 화면처럼 어둡게. 아래 색 바꿈 목록은 위 규칙에서 밝은 바탕·글자색만 골라 만든 것 ===== */
+@media (prefers-color-scheme:dark){
+:root{--bg:#0f151b;--card:#19222b;--ink:#e8eef4;--dim:#a3b1be;--line:#2d3a46;--soft:#222e39;--nl:#2d3a46;--nk:#e8eef4;--ctl:#3a4856;--sh:0 1px 2px rgba(0,0,0,.3);color-scheme:dark}
+/* 상단바 */
+.appbar{background:rgba(25,34,43,.96)}
+.sync{background:var(--card)}
+.sync.err{border-color:var(--line);background:var(--card)}
+/* 하단 탭 */
+.tabbar{background:rgba(25,34,43,.96)}
+.btn.google{background:var(--card);border-color:var(--line);color:var(--ink)}
+.btn.danger{background:#4c1c25;border-color:var(--line)}
+.chip{background:var(--card)}
+.seg button.on{background:var(--card)}
+.notice{background:var(--card);border-color:var(--line);color:var(--dim)}
+input[type=text],input[type=date],input[type=time],input[type=number],input[type=password],input[type=search],input[type=url],select,textarea{background:var(--card)}
+input[type=color]{background:var(--card)}
+fieldset.plain:disabled input,fieldset.plain:disabled select,fieldset.plain:disabled textarea{background:var(--card)}
+.dayset span{background:var(--card)}
+.hero .photoBtn{background:rgba(25,34,43,.96)}
+.hour{background:var(--card)}
+.d7{background:var(--card)}
+.d7 .hi{color:var(--dim)}
+/* 아이 스케줄 */
+.kidblock{border-top-color:var(--line)}
+.dayoff{background:#4c1c25;color:var(--dim)}
+.row{border-bottom-color:var(--line)}
+.day.sel{background:var(--soft)}
+.tt{background:var(--card)}
+/* 할일·통신문·일기 */
+.checkline{border-bottom-color:var(--line)}
+.iconbtn:active{background:#4c1c25}
+.diary{border-bottom-color:var(--line)}
+.qrbox{background:var(--card)}
+.results button{background:var(--card)}
+/* 바텀시트 */
+dialog.sheet{background:var(--card)}
+.sheet .hd{background:var(--card)}
+.sheet .ft{background:var(--card)}
+#calLegend{color:var(--dim)}
+.wkday{border-top-color:var(--line)}
+.dayg{background:var(--card)}
+table.imp td{border-top-color:var(--line)}
+.st.new{background:#143a28}
+.st.same,.st.old,.st.skip{background:var(--soft);color:var(--dim)}
+.st.dup{background:#4c1c25}
+.st.error{background:#4c1c25}
+.errlist{color:var(--ink)}
+.nwbtn{border-color:var(--line);background:var(--card)}
+#v-cal .arrow{border-color:var(--line);background:var(--card);color:var(--dim)}
+.viewseg button,.viewseg select{border-color:var(--line);background:var(--card)}
+.day{background:var(--card)}
+.day.today{background:var(--card)}
+.day.sel{background:var(--card)}
+.nham{border-color:var(--line);background:var(--card);color:var(--dim)}
+.ncal.open .nside{background:var(--card)}
+.mini .mnav{color:var(--dim)}
+.mini .mw{color:var(--dim)}
+.mini .md{background:var(--card)}
+.mini .md.today{background:var(--card)}
+.nlink:hover,.ntodo:hover{background:var(--card)}
+.nic{color:var(--dim)}
+.ncl{color:var(--dim)}
+body:has(#v-cal.on){background:var(--card)}
+.nside{background:var(--card)}
+.nham{border-color:var(--line);background:var(--card);color:var(--dim)}
+.ntool .caltools input[type=search]{border-color:var(--line)}
+.ntool .caltools select{border-color:var(--line)}
+.qadd{background:var(--card)}
+.qx{color:var(--dim)}
+.qadd input[type=text]{background:var(--card)}
+.qadd .qrow input[type=time],.qadd .qrow select{border-color:var(--line);background:var(--card)}
+.qt{color:var(--dim)}
+.qlh{color:var(--dim)}
+.wkgrp{border-top-color:var(--line)}
+.kchip{background:var(--card)}
+.koff{color:var(--dim)}
+.ncadd{border-color:var(--line);background:var(--card);color:var(--dim)}
+.ncl label{color:var(--dim)}
+.pal .sw.none{background:var(--card);border-color:var(--line);color:var(--dim)}
+.amgr select,.amgr input[type=date],.amgr input[type=text]{border-color:var(--line);background:var(--card)}
+.alun{color:var(--dim)}
+.anote{color:var(--dim)}
+.atblw{border-top-color:var(--line)}
+.atbl th{background:var(--card);color:var(--dim)}
+.atbl .apast{color:var(--dim)}
+.atbl tr.atoday td{background:var(--card)}
+.arep{color:var(--dim)}
+.alt{color:var(--dim);border-color:var(--line)}
+.smbar{border-color:var(--line);background:var(--card);color:var(--dim)}
+.tile:hover{background:var(--soft)}
+.tile.hot{background:#4c1c25}
+.tile small{color:var(--dim)}
+.tile em{color:var(--dim)}
+.wkgrp.gap{color:var(--dim)}
+.smrow{border-bottom-color:var(--line)}
+.smrow small{color:var(--dim)}
+.smrow small.wn,.confl{color:var(--dim)}
+.confl{background:var(--card)}
+.cpav i{border-color:var(--line)}
+.cpd small,.cpd em{color:var(--dim)}
+.note.mine .nb{background:#4c1c25}
+.note small{color:var(--dim)}
+.note .alink{color:var(--dim)}
+.frow{border-bottom-color:var(--line)}
+.frow small{color:var(--dim)}
+.lkh{color:var(--dim)}
+.lk a:hover{background:var(--soft)}
+.lk small{color:var(--dim)}
+.lk button{color:var(--dim)}
+.seth{color:var(--dim)}
+.mealday{border-bottom-color:var(--line)}
+.nbtn+.nbtn{background:var(--soft);color:var(--dim)}
+.mini .md:hover{background:var(--soft)}
+body{background:var(--card)}
+.day{border-color:var(--line)}
+/* 하단 탭 뒤로 내용이 비쳐 글자가 겹쳐 보이지 않게 */
+.tabbar{background:var(--card)}
+.viewseg{background:var(--card)}
+.cal .wd{background:var(--card)}
+.day.today{background:var(--card)}
+.day.sel{background:var(--soft)}
+.appbar{background:rgba(15,21,27,.92)}
+.tabbar{background:var(--card);border-top-color:var(--line)}
+input,select,textarea{background:var(--soft);color:var(--ink);border-color:var(--line)}
+.tt .col,.dayg .col{background-image:repeating-linear-gradient(180deg,transparent 0 44px,var(--line) 44px 45px)!important}
+.tt .hc.today{background:var(--blue);color:#fff}
+.day.today{background:#1b2a39}.day.sel{background:#1f3347}
+.card{box-shadow:none}
+.toast{background:#e8eef4;color:#0f151b}
+.row.now{background:linear-gradient(90deg,#1c3550,transparent)}
+.wkgrp.today{background:linear-gradient(90deg,#1a2b3d,transparent)}
+#cpTop{background:linear-gradient(120deg,#3a1d28,#16283a)}
+.tt .offcol{background:repeating-linear-gradient(45deg,#3a1d26 0 8px,var(--card) 8px 16px)}
 }
 </style>
 <!-- 가족 기본 정보(이름·생일). 없으면 기본값으로 열립니다. -->
