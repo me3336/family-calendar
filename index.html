@@ -2484,7 +2484,7 @@ function checkLine(kind, x){
   const star = kind==="todo" ? '<button class="iconbtn" type="button" data-star="'+esc(x.id)+'" aria-pressed="'+(x.important?"true":"false")+'" aria-label="'+esc(x.title)+' 중요 표시" style="color:'+(x.important?"#f5a300":"#c9d9e6")+'">'+(x.important?"★":"☆")+'</button>' : "";
   return '<div class="checkline'+(done?" done":"")+'">'+star+'<label><input type="checkbox" data-check="'+kind+':'+esc(x.id)+'" '+(done?"checked":"")+'>'+
     '<span class="t">'+esc(x.title)+(x.memo?' <span class="due">'+esc(x.memo)+'</span>':"")+(x.source&&x.source!=="family"?' <span class="pill">'+esc(SRC_KO[x.source]||x.source)+'</span>':"")+'</span></label>'+
-    (x.due?'<span class="due'+(!done && x.due<today?" over":"")+'">~'+fmtShort(x.due)+'</span>':"")+
+    (x.due?'<span class="due'+(!done && x.due<=today?" over":"")+'">'+(done ? "~"+fmtShort(x.due) : x.due<today ? fmtShort(x.due)+" 지남" : x.due===today ? "오늘까지" : x.due===addDays(today,1) ? "내일까지" : "~"+fmtShort(x.due))+'</span>':"")+   // 마감을 말로
     '<button class="iconbtn" type="button" data-del="'+(kind==="todo"?"todos":"notices")+':'+esc(x.id)+'" aria-label="'+esc(x.title)+' 삭제">🗑️</button></div>';
 }
 function renderKids(){
