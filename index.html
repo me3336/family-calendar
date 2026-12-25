@@ -655,7 +655,8 @@ select#evCal,select#qCal,select#anCal,select#annCal{font-weight:700}
 .tabbar{background:#fff}
 /* 큰 글자 설정에서 체크 줄·버튼 줄이 화면 밖으로 나가지 않게 */
 .h2row .right{flex-wrap:wrap;justify-content:flex-end}
-@media (max-width:374px){ .h2row{gap:6px} .h2row .seg button{padding-left:9px;padding-right:9px} }   /* 360px 휴대폰: 날씨 카드 제목과 오늘·내일 단추가 한 줄에 들어가게 */
+@media (max-width:374px){ .h2row{gap:6px} .h2row .seg button,.h2row #upSeg button,.h2row #kidWkSeg button{padding-left:9px;padding-right:9px} }
+@media (max-width:480px){ #upSub,#kidSub{order:3;flex-basis:100%;margin-top:-6px} }   /* 휴대폰: 날짜 범위는 제목 아래 줄로, 이번·다음 7일 단추는 제목 옆에 (단추가 혼자 아랫줄로 떨어지지 않게) */   /* 360px 휴대폰: 날씨 카드 제목과 오늘·내일 단추가 한 줄에 들어가게 */
 
 /* ===== 화면 다듬기 (2026-12-25) — 앱 전체를 한 가지 강조색·한 가지 모서리·한 가지 선 색으로 ===== */
 :root{--nv:var(--blue);--nl:#e4ecf4;--nk:#26384a;--ctl:#d3e1ee;--gridln:#edf5fc}
