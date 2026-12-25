@@ -515,6 +515,7 @@ function open(id){ const d = $(id); if(d.open) return; d.showModal(); d.scrollTo
   if(!(history.state && history.state.sheet)) history.pushState({sheet:1}, ""); }   // 휴대폰 뒤로 가기는 맨 위 창만 닫게
 let sheetPop = false, sheetFocus = null;
 try { history.scrollRestoration = "manual"; } catch(e){}   // 창을 닫으며 기록을 되돌릴 때 화면이 튀지 않게
+if(history.state && history.state.sheet) history.replaceState(null, "");   // 창이 열린 채 새로고침했으면 표시만 지움
 window.addEventListener("popstate", () => {
   if(sheetPop){ sheetPop = false; const f = sheetFocus; sheetFocus = null;   // 되돌리기로 잃은 키보드 위치를 다시
     if(f && f!==document.body && document.contains(f)) setTimeout(() => { if(document.activeElement===document.body) f.focus({preventScroll:true}); }, 0); return; }

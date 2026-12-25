@@ -1,4 +1,4 @@
-/* 휴대폰 손동작 점검: 뒤로 가기 버튼, 좌우로 밀기, 달력 칸 누르기, 홈 화면 바로가기, 창 끌어내려 닫기, 글자 크기, 지우기 확인, 닫기 전 묻기, 메뉴에서 탭 옮기기가 그대로 되는지 확인합니다.
+/* 휴대폰 손동작 점검: 뒤로 가기 버튼, 좌우로 밀기, 달력 칸 누르기, 홈 화면 바로가기, 창 끌어내려 닫기, 글자 크기, 지우기 확인, 닫기 전 묻기, 메뉴에서 탭 옮기기, 평일·공휴일 달력이 그대로 되는지 확인합니다.
    준비: npm i -D playwright && npx playwright install chromium
    실행: python -m http.server 8000  (다른 창에서)  →  node tests/mobile-check.mjs http://127.0.0.1:8000
    결과: 항목마다 OK/FAIL, 하나라도 FAIL이면 끝날 때 종료 코드 1 */
@@ -7,10 +7,11 @@ const base = process.argv[2] || 'http://127.0.0.1:8000';
 const browser = await pw.launch({ executablePath: process.env.CHROME_PATH || undefined, headless: true });
 const results = [];
 const check = (name, ok, info) => { results.push(ok); console.log((ok ? 'OK   ' : 'FAIL ') + name + (ok ? '' : '  ' + JSON.stringify(info))); };
-async function phone(hash) {
+async function phone(hash, when) {
   const ctx = await browser.newContext({ viewport:{width:390,height:844}, isMobile:true, hasTouch:true, locale:'ko-KR', timezoneId:'Asia/Seoul' });
   await ctx.route(u => !u.toString().startsWith(base), r => r.abort());   // 날씨·공휴일 같은 바깥 주소는 막고 앱만 시험
   const page = await ctx.newPage(); const errs = []; page.on('pageerror', e => errs.push(e.message));
+  if (when) await page.clock.install({ time: new Date(when) });   // 오늘 날짜를 정해 놓고 시험
   await page.goto(base + '/index.html#' + hash, { waitUntil:'domcontentloaded' }); await page.waitForTimeout(700);
   return { ctx, page, errs };
 }
@@ -130,6 +131,13 @@ await run('9', async () => { // 9. 입력한 내용이 있으면 뒤로 가기·
   await page.tap('#askOk'); await page.waitForTimeout(500); const d = await openIds(page);
   check('입력한 창은 닫기 전에 묻기', [...a].sort().join() === 'dlgAsk,dlgEvent' && b.join() === 'dlgEvent' && [...c].sort().join() === 'dlgAsk,dlgEvent' && d.length === 0 && page.url().includes('index.html'), { a, b, c, d });
   check('오류 없음 (닫기 전 묻기)', !errs.length, errs);
+  await ctx.close();
+});
+for (const when of ['2027-01-06T10:00:00+09:00', '2026-12-25T10:00:00+09:00']) await run('11-' + when.slice(0, 10), async () => { // 11. 오늘이 평일·공휴일일 때 모두 달력 보기가 오류 없이 그려짐
+  const { ctx, page, errs } = await phone('cal', when);
+  const views = [];
+  for (const v of ['month', 'week', 'day', 'list']) { await page.evaluate(v => { calView = v; renderCalendar(); }, v); views.push(await page.evaluate(() => (document.getElementById('cal').hidden ? document.getElementById('calAlt') : document.getElementById('cal')).children.length)); }
+  check('달력 네 가지 보기 (오늘 ' + when.slice(0, 10) + ')', views.every(n => n > 0) && !errs.length, { views, errs });
   await ctx.close();
 });
 await browser.close();
