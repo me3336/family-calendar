@@ -1852,6 +1852,14 @@ function lum(hex){ const m = /^#?([0-9a-f]{6})$/i.exec(hex||""); if(!m) return 0
 // 바탕색 위 글자: 흰색과 진한 남색 중 더 잘 보이는 쪽 (WCAG 대비 기준)
 function relLum(hex){ const m = /^#?([0-9a-f]{6})$/i.exec(hex||""); if(!m) return 0; const n = parseInt(m[1],16); return [n>>16, (n>>8)&255, n&255].reduce((a,v,i) => { v /= 255; return a + [0.2126,0.7152,0.0722][i]*(v<=0.03928 ? v/12.92 : Math.pow((v+0.055)/1.055, 2.4)); }, 0); }
 const textOn = c => { const L = relLum(c); return 1.05/(L+0.05) >= (L+0.05)/0.0659 ? "#fff" : "#1b2733"; };
+/* 바탕색 위 글자가 잘 읽히도록(대비 4.5:1 이상) 바탕을 아주 조금만 어둡게/밝게. 고른 색 느낌은 그대로 */
+const SOLID = new Map();
+const solid = c => { if(SOLID.has(c)) return SOLID.get(c); const m = /^#?([0-9a-f]{6})$/i.exec(c||""); if(!m){ SOLID.set(c, c); return c; }
+  const n = parseInt(m[1],16), rgb = [n>>16, (n>>8)&255, n&255], white = textOn(c)==="#fff", hex = a => "#"+a.map(v => Math.round(v).toString(16).padStart(2,"0")).join("");
+  let out = "#"+m[1].toLowerCase();
+  for(let k=1; k<=12; k++){ const L = relLum(out), cr = white ? 1.05/(L+0.05) : (L+0.05)/0.0659; if(cr >= 4.5) break;
+    out = hex(rgb.map(v => white ? v*(1-0.03*k) : v+(255-v)*0.03*k)); }
+  SOLID.set(c, out); return out; };
 const inkOf = c => lum(c) > 0.72 ? "#666" : c;
 /* 네이버·구글·파일에서 가져온 일정은 제목으로 종류를 나눠 색을 다르게. 매주 가는 수업·학원은 이름마다 다른 색 */
 const TINT_KINDS = [
@@ -2040,8 +2048,8 @@ function renderWeather(){
   }
   const bd = ['<span class="badge">☔ 강수 '+a.rain+'%</span>'];
   if(a.pm){ const g10 = pmGrade(a.pm.pm10,"pm10"), g25 = pmGrade(a.pm.pm25,"pm25");
-    bd.push('<span class="badge" style="color:'+g10.color+'">미세 '+g10.label+' '+Math.round(a.pm.pm10)+'</span>');
-    bd.push('<span class="badge" style="color:'+g25.color+'">초미세 '+g25.label+' '+Math.round(a.pm.pm25)+'</span>'); }
+    bd.push('<span class="badge"><b style="color:'+g10.color+'" aria-hidden="true">●</b> 미세 '+g10.label+' '+Math.round(a.pm.pm10)+'</span>');
+    bd.push('<span class="badge"><b style="color:'+g25.color+'" aria-hidden="true">●</b> 초미세 '+g25.label+' '+Math.round(a.pm.pm25)+'</span>'); }
   bd.push('<span class="badge">🌞 UV '+Math.round(a.uv)+'</span>');
   const tip = '<div class="tipbox"><b>👧 '+(wxDay===0?"오늘":"내일")+' 아이 옷차림</b> (등원 8시 체감 '+Math.round(a.am)+'° · 하원 4시 '+Math.round(a.pmT)+'°)<br>'+
     esc(a.outfit)+(a.tips.length ? '<ul>'+a.tips.map(t => '<li>'+esc(t)+'</li>').join("")+'</ul>' : "")+'</div>';
@@ -2079,12 +2087,12 @@ function renderHeader(){
 function renderMembers(){
   $("#memberList").innerHTML = S.members.map(m => {
     const nb = nextBirth(m), age = ageOf(m.birth);
-    return '<li><button type="button" class="member" data-open-mb="'+esc(m.id)+'"><span class="avatar" style="background:'+m.color+';color:'+textOn(m.color)+'">'+esc(initial(m))+'</span>'+
+    return '<li><button type="button" class="member" data-open-mb="'+esc(m.id)+'"><span class="avatar" style="background:'+solid(m.color)+';color:'+textOn(solid(m.color))+'">'+esc(initial(m))+'</span>'+
       '<span><span class="nm" style="display:block">'+esc(m.name)+(m.role && m.role!==m.name ? ' <span class="sub">'+esc(m.role)+'</span>' : '')+'</span>'+
       '<span class="meta" style="display:block">'+(age!=null?"만 "+age+"세 · ":"")+(nb?'<b style="color:'+m.color+'">생일 '+ddayLabel(nb.dday)+'</b>':"생일 미입력")+'</span></span></button></li>';
   }).join("");
   $("#memberEdit").innerHTML = S.members.map(m => '<li><button type="button" class="row" data-open-mb="'+esc(m.id)+'">'+
-    '<span class="avatar sm" style="background:'+m.color+';color:'+textOn(m.color)+'">'+esc(initial(m))+'</span><span class="mn"><span class="ttl">'+esc(m.name)+' <span class="sub">'+[m.role!==m.name?esc(m.role):"", m.kid?"아이":""].filter(Boolean).join(" · ")+'</span></span>'+
+    '<span class="avatar sm" style="background:'+solid(m.color)+';color:'+textOn(solid(m.color))+'">'+esc(initial(m))+'</span><span class="mn"><span class="ttl">'+esc(m.name)+' <span class="sub">'+[m.role!==m.name?esc(m.role):"", m.kid?"아이":""].filter(Boolean).join(" · ")+'</span></span>'+
     '<span class="mt" style="display:block">'+(m.birth?esc(m.birth.replace(/-/g,"."))+(m.lunar?" · 음력 "+(Lunar.init() && Lunar.of(m.birth) ? Lunar.of(m.birth).m+"."+Lunar.of(m.birth).d+"에 챙김" : "생일"):""):"생일 미입력")+(m.school?" · "+esc(m.school):"")+'</span></span><span class="sub">수정 ›</span></button></li>').join("");
 }
 let upWeek = 0, kidWeek = 0;
@@ -2111,7 +2119,7 @@ function renderKidToday(){
       const body = off ? '<span class="koff">🏖️ '+esc(off.title)+'</span>' :
         items.length ? items.map(it => '<button type="button" class="kchip'+(it===next?" next":"")+(it.k==="ev"?" ev":"")+'"'+openAttr(it, ds)+' title="'+esc((it.t?it.t+" ":"")+it.title)+'">'+
           (it.t?'<b>'+it.t+'</b>':"")+itemIcon(it)+" "+esc(it.title)+'</button>').join("") : '<span class="knone">없음</span>';
-      return '<div class="kline"><span class="avatar xs" style="background:'+k.color+';color:'+textOn(k.color)+'" title="'+esc(k.name)+'">'+esc(initial(k))+'</span>'+body+'</div>';
+      return '<div class="kline"><span class="avatar xs" style="background:'+solid(k.color)+';color:'+textOn(solid(k.color))+'" title="'+esc(k.name)+'">'+esc(initial(k))+'</span>'+body+'</div>';
     }).join("");
     total += cnt;
     const allOff = !cnt && ks.every(k => !offEvent(k.id, ds));
@@ -2301,7 +2309,7 @@ function renderDay(){
   if(ds===today){ const nm = nowMin(); if(nm>=lo && nm<=hi) html += '<div class="nowline" style="top:'+((nm-lo)*PX)+'px" aria-hidden="true"></div>'; }
   placed.forEach(p => {
     const it = p.it, open = it.k==="ev" ? 'data-open-ev="'+esc(it.ev.id)+'" data-ds="'+ds+'"' : it.k==="cls" ? 'data-open-cls="'+esc(it.c.id)+'"' : 'data-goto="kids"';
-    html += '<button type="button" class="blk" '+open+' style="top:'+((p.s-lo)*PX)+'px;height:'+Math.max(22,(p.e-p.s)*PX-2)+'px;left:calc('+(p.li*100/n)+'% + 3px);width:calc('+(100/n)+'% - 6px);background:'+itemColor(it)+';color:'+textOn(itemColor(it))+'">'+
+    html += '<button type="button" class="blk" '+open+' style="top:'+((p.s-lo)*PX)+'px;height:'+Math.max(22,(p.e-p.s)*PX-2)+'px;left:calc('+(p.li*100/n)+'% + 3px);width:calc('+(100/n)+'% - 6px);background:'+solid(itemColor(it))+';color:'+textOn(solid(itemColor(it)))+'">'+
       itemIcon(it)+' '+esc(it.title)+'<small>'+esc(it.t)+(it.e?"~"+esc(it.e):"")+(it.ev&&it.ev.place?" · "+esc(it.ev.place):"")+'</small></button>';
   });
   return html+'</div></div>';
@@ -2376,7 +2384,7 @@ function renderMonth(){
         const pre = it.cont && wide ? "‹ "+(timed && it.endT ? "(~"+ampm(it.endT)+") " : "") : "";
         // 여러 날 일정은 옆 칸과 이어 붙여 한 줄 막대처럼 (주가 바뀌는 곳에서는 끊음)
         const sp = it.ev ? evSpan(it.ev) : 0, os = sp ? occStart(it.ev, ds) : "", join = (it.cont && dow!==cols[0] ? " cs" : "")+(sp && os && ds < addDays(os, sp) && dow!==cols[cols.length-1] ? " ce" : "");
-        return '<span class="lb'+join+'"'+at+' title="'+esc(it.title)+'" style="background:'+c+';color:'+textOn(c)+'">'+(show ? pre+ic+esc(it.title) : "&nbsp;")+'</span>';
+        return '<span class="lb'+join+'"'+at+' title="'+esc(it.title)+'" style="background:'+solid(c)+';color:'+textOn(solid(c))+'">'+(show ? pre+ic+esc(it.title) : "&nbsp;")+'</span>';
       }
       return '<span class="lt"'+at+' title="'+esc((it.t?ampm(it.t)+" ":"")+it.title)+'" style="color:'+inkOf(c)+'">'+(wide ? '<b>'+ampm(it.t)+'</b> ' : "")+ic+esc(it.title)+'</span>';
     }).join("");
@@ -2416,7 +2424,7 @@ function renderSelDay(){
   $("#selLunar").textContent = Lunar.text(selected);
   const hol = Hol.get(selected), items = dayItems(selected, {member:calFilter, classes:true, dues:true, f:true});
   let html = hol ? '<div class="dayoff">🇰🇷 '+esc(hol)+'</div>' : "";
-  html += items.filter(it => it.k==="bday").map(it => '<div class="birth" style="background:'+it.m.color+';color:'+textOn(it.m.color)+'">🎂 '+esc(it.m.name)+' 생일이에요! 축하해 주세요</div>').join("");
+  html += items.filter(it => it.k==="bday").map(it => '<div class="birth" style="background:'+solid(it.m.color)+';color:'+textOn(solid(it.m.color))+'">🎂 '+esc(it.m.name)+' 생일이에요! 축하해 주세요</div>').join("");
   const rest = items.filter(it => it.k!=="bday");
   html += rest.length ? '<ul class="list">'+rest.map(it => itemRow(it, selected, {live:true})).join("")+'</ul>' : (items.length?"":'<p class="empty">이 날은 일정이 없어요.</p>');
   $("#selDay").innerHTML = html;
@@ -2474,17 +2482,17 @@ function renderTimetable(){
       act.forEach(c => {
         const k = mem(c.memberId), sb = sub.get(c.id), n = (lanes.length || 1)*sb.n, li = Math.max(0, lanes.indexOf(k))*sb.n + sb.i;
         const top = (tmin(c.start)-lo)*PX, h = Math.max(18, (tmin(c.end)-tmin(c.start))*PX - 2);
-        html += '<button type="button" class="blk'+(sb.n>1?' dup':'')+(n>1?' narrow':'')+'" title="'+esc(c.name+" "+c.start+"~"+c.end+(sb.n>1?" (겹침)":""))+'" data-open-cls="'+esc(c.id)+'" style="top:'+top+'px;height:'+h+'px;left:calc('+(li*100/n)+'% + 2px);width:calc('+(100/n)+'% - 4px);background:'+(lanes.length>1 ? k.color : clsColor(c))+';color:'+textOn(lanes.length>1 ? k.color : clsColor(c))+'">'+
+        html += '<button type="button" class="blk'+(sb.n>1?' dup':'')+(n>1?' narrow':'')+'" title="'+esc(c.name+" "+c.start+"~"+c.end+(sb.n>1?" (겹침)":""))+'" data-open-cls="'+esc(c.id)+'" style="top:'+top+'px;height:'+h+'px;left:calc('+(li*100/n)+'% + 2px);width:calc('+(100/n)+'% - 4px);background:'+solid(lanes.length>1 ? k.color : clsColor(c))+';color:'+textOn(solid(lanes.length>1 ? k.color : clsColor(c)))+'">'+
           (n>1 ? (h>=60 ? '<span class="ic">'+TYPES[c.type]+'</span>' : '')+esc(c.name.replace(/\s*[(（][^)）]*[)）]\s*/g,"").replace(/\s+/g,"") || c.name) : TYPES[c.type]+esc(c.name))+(h>34 && n===1?'<small>'+esc(c.start)+'~'+esc(c.end)+'</small>':"")+'</button>';
       });
       html += '</div>';
     });
-    $("#ttGrid").innerHTML = html+'</div>'+(lanes.length>1?'<div class="badges">'+lanes.map(k => '<span class="badge" style="color:'+k.color+'">■ '+esc(shortName(k))+'</span>').join("")+'</div>':"");
+    $("#ttGrid").innerHTML = html+'</div>'+(lanes.length>1?'<div class="badges">'+lanes.map(k => '<span class="badge"><b style="color:'+k.color+'" aria-hidden="true">■</b> '+esc(shortName(k))+'</span>').join("")+'</div>':"");
   }
   // 등록 목록 (아이별)
   $("#ttList").innerHTML = shownKids.map(k => {
     const cl = S.classes.filter(c => c.memberId===k.id).sort((a,b) => (Math.min(...a.days.map(d=>(d+6)%7))-Math.min(...b.days.map(d=>(d+6)%7))) || byTime(a,b));
-    return '<div class="kidblock"><div class="kidname"><span class="avatar sm" style="background:'+k.color+';color:'+textOn(k.color)+'">'+esc(initial(k))+'</span>'+esc(k.name)+'</div>'+
+    return '<div class="kidblock"><div class="kidname"><span class="avatar sm" style="background:'+solid(k.color)+';color:'+textOn(solid(k.color))+'">'+esc(initial(k))+'</span>'+esc(k.name)+'</div>'+
       (cl.length ? '<ul class="list">'+cl.map(c => {
         const days = [1,2,3,4,5,6,0].filter(d => c.days.includes(d)).map(d => WD[d]).join("·");
         const per = (c.from||c.until) ? " · "+(c.from?fmtShort(c.from):"")+"~"+(c.until?fmtShort(c.until):"") : "";
@@ -2513,7 +2521,7 @@ function renderKids(){
       const l = (kind==="todo" && S.hideDone) ? all.filter(x => !x.done) : all;
       l.sort((a,b) => ((kind==="todo"?a.done:a.checked)-(kind==="todo"?b.done:b.checked)) || ((b.important?1:0)-(a.important?1:0)) || (a.due||"9").localeCompare(b.due||"9"));
       const left = all.filter(x => !(kind==="todo"?x.done:x.checked)).length;
-      return '<div class="card"><div class="h2row">'+(m?'<span class="avatar sm" style="background:'+m.color+';color:'+textOn(m.color)+'">'+esc(initial(m))+'</span>':"")+'<h2>'+(m?esc(m.name):"가족 공통")+'</h2><span class="sub">남은 '+left+'건</span></div>'+
+      return '<div class="card"><div class="h2row">'+(m?'<span class="avatar sm" style="background:'+solid(m.color)+';color:'+textOn(solid(m.color))+'">'+esc(initial(m))+'</span>':"")+'<h2>'+(m?esc(m.name):"가족 공통")+'</h2><span class="sub">남은 '+left+'건</span></div>'+
         l.map(x => checkLine(kind, x)).join("")+
         (m?'<form class="quick" data-quick="'+col+':'+esc(m.id)+'"><input type="text" placeholder="'+esc(shortName(m))+' '+(kind==="todo"?"할 일":"통신문")+' 빠르게 추가" aria-label="빠른 추가"><button class="btn" type="submit">추가</button></form>':"")+'</div>';
     }).join("");
@@ -2721,7 +2729,7 @@ function palHtml(cur, withNone){
 }
 function palPick(box, btn){ box.querySelectorAll("[data-sw]").forEach(b => { const on = b===btn; b.classList.toggle("on", on); b.setAttribute("aria-checked", on); }); box.dataset.val = btn.dataset.sw; }
 function calOpts(){ return S.cals.map(c => [c.id, (c.id==="main"?"[기본] ":"")+c.name]); }
-function paintCalSel(sel){ const c = calOf(sel.value); sel.style.background = c.color; sel.style.color = textOn(c.color); }
+function paintCalSel(sel){ const c = calOf(sel.value); sel.style.background = solid(c.color); sel.style.color = textOn(solid(c.color)); }
 let editCal = null;
 function openCal(c){
   editCal = c || null;
@@ -4215,7 +4223,7 @@ const parents = () => S.members.filter(m => !m.kid);
 const me = () => mem(localStorage.getItem(ME_KEY)||"") || null;
 function setMe(id){ lsSet(ME_KEY, id); renderAll(); const m = mem(id); if(m) toast(shortName(m)+"(으)로 설정했어요."); }
 const mePicker = () => '<div class="mepick"><span>이 기기는 누가 쓰나요?</span>'+S.members.map(m => '<button type="button" class="chip" data-me="'+esc(m.id)+'">'+esc(shortName(m))+'</button>').join("")+'</div>';
-const whoAvatar = id => { const m = mem(id); return '<span class="avatar xs" style="background:'+(m?m.color:"#9bb3c7")+';color:'+textOn(m?m.color:"#9bb3c7")+'" title="'+esc(m?m.name:"가족")+'">'+esc(initial(m))+'</span>'; };
+const whoAvatar = id => { const m = mem(id); return '<span class="avatar xs" style="background:'+solid(m?m.color:"#9bb3c7")+';color:'+textOn(solid(m?m.color:"#9bb3c7"))+'" title="'+esc(m?m.name:"가족")+'">'+esc(initial(m))+'</span>'; };
 
 /* ---------- 말로 쓰는 일정 ("내일 오후 3시 첫째 치과") ---------- */
 const DOWS = "일월화수목금토";
@@ -4467,7 +4475,7 @@ function freeSlots(mode){
 }
 function renderCouple(){
   const ps = parents().slice(0,2), w = wedding(), my = me();
-  let top = '<div class="cphead"><div class="cpav">'+ps.map(m => '<span class="avatar" style="background:'+m.color+';color:'+textOn(m.color)+'">'+esc(initial(m))+'</span>').join('<i>♥</i>')+'</div>';
+  let top = '<div class="cphead"><div class="cpav">'+ps.map(m => '<span class="avatar" style="background:'+solid(m.color)+';color:'+textOn(solid(m.color))+'">'+esc(initial(m))+'</span>').join('<i>♥</i>')+'</div>';
   if(w){ const n = diffDays(w.date, today)+1, x = nextAnniv(Object.assign({}, w, {kind:"anniv"})); top += '<div class="cpd"><small>'+esc(w.title)+'</small><b>함께한 지 '+n.toLocaleString()+'일</b>'+(x?'<em>'+esc(fmt(x.date))+' '+esc(x.label)+' · '+ddayLabel(x.dday)+'</em>':"")+'</div>'; }
   else top += '<div class="cpd"><b>결혼기념일을 넣어 보세요</b><em>함께한 날수와 다음 기념일이 여기 나와요.</em><button type="button" class="btn small" id="addWed">💍 결혼기념일 추가</button></div>';
   $("#cpTop").innerHTML = top+'</div>';
