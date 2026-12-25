@@ -4624,10 +4624,13 @@ function initSelects(){
 document.addEventListener("visibilitychange", () => {
   if(document.visibilityState!=="visible") return;
   const t = toStr(new Date()); if(t!==today){ today = t; selected = t; }
-  Plan.check(); School.build(); renderAll(); loadWeather(false); if(Sync.cfg()) Sync.run(); Feed.load(false); Feed.askNaver(); School.load(false);
+  Plan.check(); School.build(); renderAll(); Remind.check(); loadWeather(false); if(Sync.cfg()) Sync.run(); Feed.load(false); Feed.askNaver(); School.load(false);
 });
 setInterval(() => { if(document.visibilityState==="visible"){ Feed.load(false); Feed.askNaver(); } }, 5*60e3);
-setInterval(() => { if(document.visibilityState==="visible"){ renderKidToday(); renderBrief(); Remind.check(); } }, 60000);   // "지금/다음" 표시·알림
+setInterval(() => { if(document.visibilityState!=="visible") return;
+  const t = toStr(new Date());   // 켜 둔 채로 자정이 지나면(거실 태블릿 등) 오늘 날짜를 바꿔 다시 그림
+  if(t!==today){ if(selected===today) selected = t; today = t; School.build(); renderAll(); } else { renderKidToday(); renderBrief(); }
+  Remind.check(); }, 60000);   // "지금/다음" 표시·알림
 
 $("#diDate").value = today; $("#dcBase").value = today; $("#dcA").value = today; dateCalc();
 setTimeout(() => Remind.check(), 3000);
