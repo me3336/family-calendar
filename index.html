@@ -601,6 +601,7 @@ select#evCal,select#qCal,select#anCal,select#annCal{font-weight:700}
   #calCard{padding:10px 6px}
   .day .lb,.day .lt,.day .hn,.day .tn{text-overflow:clip;padding-left:2px;padding-right:0;letter-spacing:-.03em}
   .day .lb{margin-left:1px!important;margin-right:1px!important}
+  .day .hn.h3{font-size:9px;letter-spacing:-.09em;padding-left:0}
 }
 @media (min-width:341px) and (max-width:480px){ .sheet .fg{grid-template-columns:1fr 1fr;gap:0 8px}
   .sheet .fg input[type=date],.sheet .fg input[type=time]{padding:10px 6px;font-size:16px;letter-spacing:-.03em} }
@@ -2363,6 +2364,7 @@ const WIDE = window.matchMedia("(min-width:760px)");
 let calWk = localStorage.getItem("famcal-cal-wk")==="1";
 const ampm = t => { if(!t) return ""; const p = t.split(":").map(Number); return (p[0]<12 ? "오전 " : "오후 ")+pad(p[0]%12||12)+":"+pad(p[1]||0); };
 function lunarMark(ds, first){ const L = Lunar.of(ds); if(!L || !L.m) return ""; return (first || L.d===1 || L.d===15 || ds===today || ds===selected) ? "(음) "+(L.leap?"윤":"")+L.m+"."+pad(L.d) : ""; }
+const HOL_SHORT = {"설날 연휴":"연휴", "추석 연휴":"연휴", "부처님오신날":"부처님", "크리스마스":"성탄절", "기독탄신일":"성탄절", "어린이날":"어린이", "대체공휴일":"대체", "임시공휴일":"임시"};
 function renderMonth(){
   const wide = WIDE.matches, cols = calWk ? [1,2,3,4,5] : [0,1,2,3,4,5,6], cap = wide ? 5 : 3, cal = $("#cal");
   cal.classList.toggle("c5", calWk); cal.style.gridTemplateColumns = "repeat("+cols.length+",minmax(0,1fr))";
@@ -2375,7 +2377,8 @@ function renderMonth(){
     const items = dayItems(ds, {member:calFilter, classes:S.showClassesOnCal, f:true});
     if(!out) items.forEach(it => { if(it.ev && !it.ev.color && Tint.out(it.ev)){ const t = Tint.of(it.ev); legend.set(t[0], t[1]); } });
     const di = wide ? dailyIdx(ds) : -1, stk = di>=0 ? '<span class="stk" aria-hidden="true">'+wxIcon(WX.fc.daily.weather_code[di])+'</span>' : "";
-    const right = hol ? '<span class="hn">'+esc(hol)+'</span>' : term ? '<span class="tn">'+term+'</span>' : wide ? '<span class="ln">'+lunarMark(ds, firstCell)+'</span>' : "";
+    let hs = !wide && HOL_SHORT[hol] || hol; if(!wide && ds===today && hs.length>2) hs = hs.slice(0,2);   // 오늘 칸은 동그라미 때문에 더 좁음   // 휴대폰 칸은 좁아 긴 공휴일 이름은 줄여 씀(전체 이름은 아래 목록·읽어 주기에)
+    const right = hol ? '<span class="hn'+(!wide && (hs.length>2 || ds===today) ? " h3" : "")+'" title="'+esc(hol)+'">'+esc(hs)+'</span>' : term ? '<span class="tn">'+term+'</span>' : wide ? '<span class="ln">'+lunarMark(ds, firstCell)+'</span>' : "";
     firstCell = false;
     const n = items.length > cap ? cap-1 : items.length;
     const lines = items.slice(0, n).map(it => {
