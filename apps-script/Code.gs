@@ -127,6 +127,7 @@ function test() {
   f.events.slice(0, 10).forEach(function (e) { Logger.log('%s %s %s', e.date, e.start || '종일', e.title); });
   if (f.errors.length) Logger.log('⚠️ ' + f.errors.join('\n'));
   if (SECRET_KEY === 'CHANGE-ME') Logger.log('⚠️ SECRET_KEY 를 바꿔 주세요.');
+  else if (SECRET_KEY.length < 16) Logger.log('⚠️ SECRET_KEY 가 짧아요. 웹 앱 주소가 알려지면 맞혀 볼 수 있으니 16자 이상으로 바꿔 주세요.');
 }
 
 /** ▶ 내 구글 캘린더 이름·ID 목록 보기 (GOOGLE_CALENDARS 에 넣을 값 찾기) */

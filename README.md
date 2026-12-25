@@ -197,6 +197,10 @@ powershell -ExecutionPolicy Bypass -File naver-sync\naver.ps1 events --from 2027
 
 ## 고쳐 쓰기
 
+- 고친 뒤 점검: `npm i -D playwright && npx playwright install chromium` 한 번 하고, 이 폴더에서 `python -m http.server 8000`을 켠 채로
+  - `node tests/screen-check.mjs http://127.0.0.1:8000 shots` → 휴대폰 크기별 화면을 `shots/`에 찍고 넘치거나 잘린 곳을 알려 줍니다. 네 번째 인자로 `1.3`을 주면 휴대폰 큰 글자 설정도 흉내 냅니다.
+  - `node tests/sync-check.mjs http://127.0.0.1:8000` → GitHub 동기화가 데이터를 지우지 않는지 가짜 응답으로 확인합니다.
+
 - 아이 옷차림 기준 온도: `index.html`의 `kidOutfit()` 함수
 - 기본 가족 정보·지역: `family-config.js`
 - 수업 종류·일정 종류 아이콘: `index.html`의 `TYPES`, `CATS`
