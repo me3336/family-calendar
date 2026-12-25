@@ -3854,8 +3854,13 @@ $("#jsonInput").addEventListener("change", e => {
   e.target.value = "";
   f.text().then(async text => {
     try {
-      const raw = JSON.parse(text), d = normalize(raw);
-      if(!await askOk("백업 파일 내용으로 바꿀까요? 지금 이 기기의 일정은 백업 내용으로 대체됩니다.")) return;
+      const raw = JSON.parse(text);
+      // 다른 파일을 잘못 고르면 빈 내용으로 바뀌어 모두 사라지므로, 가족 캘린더 백업인지 먼저 확인
+      if(!raw || typeof raw!=="object" || !COLS.some(k => Array.isArray(raw[k]))){ toast("가족 캘린더 백업 파일이 아니에요. 파일을 다시 골라 주세요."); return; }
+      if(safeNum(raw.version) > DATA_VERSION){ toast("새 버전 앱에서 만든 백업이에요. 앱을 새로 고친 뒤 다시 불러와 주세요."); return; }
+      const d = normalize(raw), cnt = (k, w) => (d[k]||[]).length ? w+" "+(d[k]||[]).length+"개" : "";
+      const what = [cnt("events","일정"), cnt("todos","할 일"), cnt("annivs","기념일"), cnt("classes","수업·학원")].filter(Boolean).join(", ") || "내용 없음";
+      if(!await askOk("백업 파일 내용("+what+")으로 바꿀까요? 지금 이 기기의 일정은 백업 내용으로 대체됩니다.")) return;
       PAYLOAD_KEYS.forEach(k => { if(k!=="version" && !(k==="plans" && !raw.plans)) S[k] = d[k]; });   // 예전 백업에는 조율 내용이 없으니 지금 것을 둠
       COLS.forEach(k => S[k].forEach(x => x.u = Date.now()));
       Plan.push(); initSelects(); commit(); toast("백업을 불러왔어요.");
