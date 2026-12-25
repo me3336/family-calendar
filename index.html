@@ -2293,16 +2293,18 @@ function renderList(){
     '<button class="btn small block" type="button" id="listMore" style="margin-top:8px">60일 더 보기</button>';
 }
 function renderSearch(q){
-  const qs = q.toLowerCase(), hits = [];
+  // 띄어쓰기는 무시하고(치과검진 = 치과 검진), 낱말이 여럿이면 모두 들어간 것만 (첫째 치과 → 첫째의 치과 일정)
+  const sq = x => String(x||"").toLowerCase().replace(/\s+/g,""), words = q.toLowerCase().split(/\s+/).filter(Boolean).map(sq), hits = [];
+  const match = hay => words.every(w => hay.includes(w));
   allEvents().forEach(ev => {
     if(!evPass(ev) || (calFilter && ev.memberId && ev.memberId!==calFilter)) return;
-    if(![ev.title, ev.place, ev.memo, ev.calName].join("\n").toLowerCase().includes(qs)) return;
+    const m0 = mem(ev.memberId); if(!match(sq([ev.title, ev.place, ev.memo, ev.calName, m0 ? m0.name : ""].join("|")))) return;
     let ds = nextOcc(ev, today, 800), up = true;
     if(!ds){ up = false; ds = ev.date; if(ev.repeat!=="none"){ const end = ruleEnd(ev); let d = end && end < today ? end : addDays(today,-1);
       for(let i=0; i<800 && d>=ev.date; i++, d = addDays(d,-1)) if(isStart(ev, d) && !ev.exdates.includes(d)){ ds = d; break; } } }
     hits.push({ds, up, it:{k:"ev", t:ev.start||"", e:ev.end||"", m:mem(ev.memberId), title:ev.title, ev}});
   });
-  if(otherPass()) S.annivs.forEach(a => { if(a.title.toLowerCase().includes(qs)){ const nx = nextAnniv(a); if(nx) hits.push({ds:nx.date, up:nx.date>=today, it:{k:"anniv", t:"", m:mem(a.memberId), title:nx.label, a}}); } });
+  if(otherPass()) S.annivs.forEach(a => { const ma = mem(a.memberId); if(match(sq(a.title+"|"+(ma ? ma.name : "")))){ const nx = nextAnniv(a); if(nx) hits.push({ds:nx.date, up:nx.date>=today, it:{k:"anniv", t:"", m:mem(a.memberId), title:nx.label, a}}); } });
   hits.sort((a,b) => (b.up-a.up) || (a.up ? a.ds.localeCompare(b.ds) : b.ds.localeCompare(a.ds)));
   const up = hits.filter(h => h.up), past = hits.filter(h => !h.up);
   const list = arr => '<ul class="list">'+arr.slice(0,150).map(h => itemRow(h.it, h.ds, {showDate:true})).join("")+'</ul>';
