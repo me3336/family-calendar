@@ -2994,6 +2994,12 @@ $("#annivForm").addEventListener("submit", e => {
 $("#anDelete").addEventListener("click", async () => { if(editAn && await askOk("「"+editAn.title+"」을(를) 지울까요?")){ removeItem("annivs", editAn.id); $("#dlgAnniv").close(); toast("삭제했어요."); } });
 
 /* ===================== 클릭·입력 처리 ===================== */
+function calDayTap(el){ const ds = el.dataset.date, again = ds===selected; selected = ds; const d = parse(ds);
+  if(d.getMonth()!==calM){ calY = d.getFullYear(); calM = d.getMonth(); } renderCalendar(); renderSelDay();
+  // PC는 한 번, 휴대폰은 같은 날을 한 번 더 누르면 빠른 입력창
+  if(WIDE.matches || again) openQuick(ds, $('#cal .day[data-date="'+ds+'"]'));
+  else { closeQuick(); $("#selTitle").scrollIntoView({behavior:"smooth", block:"start"}); }
+}
 document.addEventListener("click", e => {
   const t = e.target, q = s => t.closest(s);
   let el;
@@ -3002,6 +3008,8 @@ document.addEventListener("click", e => {
   if((el = q("[data-goto]"))){ const [tb, sub] = el.dataset.goto.split(":"); if(tb==="kids"){ kseg = sub || "todo"; renderKids(); } const dg = el.closest("dialog"); if(dg) dg.close(); showTab(tb);
     if(tb==="set" && sub){ const c = $("#"+sub); c.open = true; setTimeout(() => c.scrollIntoView({block:"start"}), 30); } return; }
   if((el = q("[data-add]"))){ const a = el.dataset.add; if(a==="event") openEvent(null); else if(a==="class") openClass(null); else if(a==="anniv") openAnniv(null); else openMember(null); return; }
+  // 휴대폰 월간 달력: 칸이 좁아 일정 이름을 누르려다 날짜를 누르는 일이 많음 → 칸 안은 어디를 눌러도 그날을 고름(일정은 아래 목록에서 열기)
+  if(!WIDE.matches && (el = q("#cal .day[data-date]"))){ calDayTap(el); return; }
   if(q("#qAdd") && (q("[data-open-ev]") || q("[data-open-cls]") || q("[data-open-mb]") || q("[data-open-an]") || q("[data-goto]"))) closeQuick();
   if((el = q("[data-open-ev]"))){ const ev = allEvents().find(x => x.id===el.dataset.openEv); if(ev) openEvent(ev, null, el.dataset.ds); return; }
   if((el = q("[data-open-cls]"))){ openClass(S.classes.find(x => x.id===el.dataset.openCls)); return; }
@@ -3014,12 +3022,7 @@ document.addEventListener("click", e => {
   if((el = q("[data-restore]"))){ restoreTrash(+el.dataset.restore); return; }
   if((el = q("[data-star]"))){ const x = S.todos.find(y => y.id===el.dataset.star); if(x){ const it = clone(x); it.important = !it.important; upsert("todos", it); } return; }
   if((el = q("[data-weeknav]"))){ const v = +el.dataset.weeknav; ttWeek = v===0 ? 0 : ttWeek+v; renderTimetable(); return; }
-  if((el = q(".day[data-date]"))){ const ds = el.dataset.date, again = ds===selected; selected = ds; const d = parse(ds);
-    if(d.getMonth()!==calM){ calY = d.getFullYear(); calM = d.getMonth(); } renderCalendar(); renderSelDay();
-    // PC는 한 번, 휴대폰은 같은 날을 한 번 더 누르면 빠른 입력창
-    if(WIDE.matches || again) openQuick(ds, $('#cal .day[data-date="'+ds+'"]'));
-    else { closeQuick(); $("#selTitle").scrollIntoView({behavior:"smooth", block:"start"}); }
-    return; }
+  if((el = q(".day[data-date]"))){ calDayTap(el); return; }
   if(t.id==="qX"){ closeQuick(); return; }
   if(t.id==="qSave"){ quickSave(); return; }
   if(t.id==="qMore"){ quickMore(); return; }
