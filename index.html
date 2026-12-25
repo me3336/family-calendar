@@ -1055,6 +1055,7 @@ input,select,textarea{background:var(--soft);color:var(--ink);border-color:var(-
             <label class="f w">할 일<input type="text" id="tdTitle" required placeholder="예: 준비물 색종이 챙기기"></label>
             <label class="f">누구<select id="tdMember"></select></label>
             <label class="f">마감일<input type="date" id="tdDue"></label>
+            <div class="f w qdate" aria-label="마감일 빠르게 고르기"><button type="button" class="chip" data-tdd="0">오늘</button><button type="button" class="chip" data-tdd="1">내일</button><button type="button" class="chip" data-tdd="fri">금요일</button><button type="button" class="chip" data-tdd="">마감 없음</button></div>
           </div>
           <button class="btn primary block" type="submit">할 일 추가</button>
         </form>
@@ -4708,6 +4709,8 @@ document.addEventListener("click", e => {
   if((el = q("[data-smk]"))){ smKind = el.dataset.smk; smOff.clear(); renderSmart(); $("#smText").focus(); return; }
   if((el = q("[data-smex]"))){ $("#smText").value = el.dataset.smex; renderSmart(); $("#smText").focus(); return; }
   if((el = q("[data-me]"))){ setMe(el.dataset.me); if($("#dlgEvent").open) renderComments(); return; }
+  if((el = q("[data-tdd]"))){ const k = el.dataset.tdd, dw = parse(today).getDay();   // 할 일 마감일 빠르게 (금요일이 지났으면 다음 주 금요일)
+    $("#tdDue").value = k==="" ? "" : k==="fri" ? addDays(today, (5-dw+7)%7 || (dw===5 ? 0 : 7)) : addDays(today, +k); return; }
   if((el = q("[data-evd]"))){   // 일정 창 날짜 빠르게: 여러 날 일정이면 끝나는 날도 같이 옮김
     const d0 = $("#evDate").value || today, k = el.dataset.evd, d1 = k[0]==="t" ? addDays(today, +k.slice(1)) : addDays(d0, +k), ed = $("#evEndDate").value;
     $("#evDate").value = d1; if(ed && ed > d0) $("#evEndDate").value = addDays(d1, diffDays(d0, ed));
