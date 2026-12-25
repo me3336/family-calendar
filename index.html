@@ -3090,13 +3090,14 @@ $("#photoInput").addEventListener("change", e => {
   const f = e.target.files[0]; if(!f) return;
   const img = new Image();
   img.onload = () => {   // 휴대폰 저장공간을 위해 1280px로 줄여서 보관
-    const sc = Math.min(1, 1280/img.width), cv = document.createElement("canvas");
+    const sc = Math.min(1, 1280/img.width, 2400/img.height), cv = document.createElement("canvas");   // 가로 1280, 세로 2400px까지 (세로로 아주 긴 사진도 작게)
     cv.width = Math.round(img.width*sc); cv.height = Math.round(img.height*sc);
     cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
     try { localStorage.setItem(LS.photo, cv.toDataURL("image/jpeg", .82)); toast("가족사진을 바꿨어요. (이 휴대폰에만 저장)"); }
     catch(err){ toast("사진이 너무 커서 저장하지 못했어요."); }
     URL.revokeObjectURL(img.src); loadHero();
   };
+  img.onerror = () => { URL.revokeObjectURL(img.src); toast("이 사진은 열 수 없어요. 아이폰 HEIC 사진이면 JPG로 바꿔 주세요."); };
   img.src = URL.createObjectURL(f); e.target.value = "";
 });
 
