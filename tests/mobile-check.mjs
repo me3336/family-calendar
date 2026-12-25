@@ -1,4 +1,4 @@
-/* 휴대폰 손동작 점검: 뒤로 가기 버튼, 좌우로 밀기, 달력 칸 누르기, 홈 화면 바로가기, 창 끌어내려 닫기가 그대로 되는지 확인합니다.
+/* 휴대폰 손동작 점검: 뒤로 가기 버튼, 좌우로 밀기, 달력 칸 누르기, 홈 화면 바로가기, 창 끌어내려 닫기, 글자 크기가 그대로 되는지 확인합니다.
    준비: npm i -D playwright && npx playwright install chromium
    실행: python -m http.server 8000  (다른 창에서)  →  node tests/mobile-check.mjs http://127.0.0.1:8000
    결과: 항목마다 OK/FAIL, 하나라도 FAIL이면 끝날 때 종료 코드 1 */
@@ -86,6 +86,16 @@ await run('6', async () => { // 6. 창 맨 위를 아래로 끌면 닫힘, 조�
   await drag(200); await page.waitForTimeout(400); const b = await openIds(page);
   check('창을 아래로 끌어 닫기', a.length === 1 && b.length === 0, { a, b });
   check('오류 없음 (끌어 닫기)', !errs.length, errs);
+  await ctx.close();
+});
+await run('7', async () => { // 7. 글자 크기(이 기기만): 「아주 크게」를 고르면 글자가 커지고 다시 열어도 그대로
+  const { ctx, page, errs } = await phone('set');
+  const h = () => page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('#v-set h2')).fontSize));
+  const a = await h(); await page.tap('#tsPick [data-ts="1.25"]'); await page.waitForTimeout(300); const b = await h();
+  await page.reload({ waitUntil:'domcontentloaded' }); await page.waitForTimeout(700); const c = await h();
+  const w = await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1);
+  check('글자 크기 키우기와 기억하기', b > a * 1.2 && Math.abs(c - b) < 0.2 && w, { a, b, c, w });
+  check('오류 없음 (글자 크기)', !errs.length, errs);
   await ctx.close();
 });
 await browser.close();

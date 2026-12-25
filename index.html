@@ -567,6 +567,7 @@ select#evCal,select#qCal,select#anCal,select#annCal{font-weight:700}
 .frow:last-child{border-bottom:0}.frow b{font-size:14px;width:104px}.frow small{flex:1 1 100%;font-size:12px;color:#64839c}
 .fs{display:flex;flex-wrap:wrap;gap:6px}.fs .chip{color:var(--blue);padding:5px 11px;min-height:36px;font-size:13px}
 .wrapc{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}
+.tsh{margin:16px 0 0;font-size:15px;font-weight:900}.tsh .muted{font-size:12.5px;font-weight:600;margin-left:4px}
 @media (min-width:820px){ .cpgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px;align-items:start} main:has(#v-kids.on):has([data-kpane=couple]:not([hidden])){max-width:1000px} }
 .evcmt{border-top:1px solid var(--line);padding:12px 0 14px}.evcmt h4{margin:0;font-size:14px}
 
@@ -1098,6 +1099,12 @@ input,select,textarea{background:var(--soft);color:var(--ink);border-color:var(-
       <h2>🙋 이 기기는 누가 쓰나요?</h2>
       <p class="muted" style="margin:4px 0 0">쪽지와 일정 댓글에 이름이 붙어요. 이 기기에만 저장돼요.</p>
       <div class="wrapc" id="mePick"></div>
+      <h3 class="tsh">🔠 글자 크기 <span class="muted">이 기기만</span></h3>
+      <div class="wrapc" id="tsPick" role="radiogroup" aria-label="글자 크기">
+        <button type="button" class="chip" role="radio" data-ts="1">보통</button>
+        <button type="button" class="chip" role="radio" data-ts="1.12" style="font-size:15px">크게</button>
+        <button type="button" class="chip" role="radio" data-ts="1.25" style="font-size:17px">아주 크게</button>
+      </div>
     </div>
     <h2 class="seth">우리 가족</h2>
     <details class="card" open>
@@ -1470,7 +1477,7 @@ const WD = ["일","월","화","수","목","금","토"];
     try { localStorage.setItem(to, v); } catch(e){ localStorage.setItem(k, v); throw e; }
   });
 } catch(e){ console.warn("저장 키 옮기기 실패", e); } })();
-const LS = {data:"famcal-cal-v2", token:"famcal-gh-token", photo:"famcal-photo", wx:"famcal-weather", hol:"famcal-holidays", feed:"famcal-feed", feedCfg:"famcal-feed-cfg", fired:"famcal-alarm-fired"};
+const LS = {data:"famcal-cal-v2", token:"famcal-gh-token", photo:"famcal-photo", wx:"famcal-weather", hol:"famcal-holidays", feed:"famcal-feed", feedCfg:"famcal-feed-cfg", fired:"famcal-alarm-fired", ts:"famcal-textsize"};
 const CFG = window.FAMILY_DEFAULTS || {};
 const GENERIC_MEMBERS = [
   {id:"1",name:"아빠",role:"아빠",birth:"",color:"#1677c8",kid:false,school:""},
@@ -1574,6 +1581,16 @@ function load(){ try { const raw = localStorage.getItem(LS.data); if(raw) return
 let S = load();
 // 휴대폰 저장 공간이 꽉 차도 앱이 멈추지 않게: 저장 못 하면 false만 돌려줌
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch(e){ return false; } };
+/* 글자 크기 (이 기기만, 동기화 안 함): 화면 규칙의 px 글자 크기를 배수만큼. 아이폰은 휴대폰 글자 크기 설정이 웹에 안 먹어서 앱 안에서 고름 */
+const TextSize = {
+  get(){ const v = +(localStorage.getItem(LS.ts) || 1); return [1, 1.12, 1.25].includes(v) ? v : 1; },
+  apply(v){ const walk = list => { for(const r of list){ if(r.style && r.style.fontSize && /px$/.test(r.style.fontSize)){ if(r._fs==null) r._fs = parseFloat(r.style.fontSize); r.style.fontSize = (Math.round(r._fs*v*10)/10)+"px"; } if(r.cssRules) walk(r.cssRules); } };
+    for(const ss of document.styleSheets){ try { walk(ss.cssRules); } catch(e){} }   // 다른 주소(글꼴) 규칙은 못 읽으니 건너뜀
+    document.documentElement.dataset.ts = v; },
+  set(v){ lsSet(LS.ts, String(v)); this.apply(v); this.paint(); },
+  paint(){ const v = this.get(); $$("#tsPick [data-ts]").forEach(b => { const on = +b.dataset.ts===v; b.classList.toggle("on", on); b.setAttribute("aria-checked", on); }); }
+};
+TextSize.apply(TextSize.get());
 function persist(){ try { localStorage.setItem(LS.data, JSON.stringify(S)); } catch(e){ toast("이 앱의 저장 공간이 꽉 찼어요. 설정 → 백업·복원에서 무엇이 많은지 보고, 휴지통을 비우거나 가족사진을 지워 주세요."); } }
 /* 이 기기에 저장된 양 (브라우저는 앱마다 보통 5MB 정도까지 저장해요) */
 function storeUseText(){
@@ -4668,6 +4685,7 @@ document.addEventListener("click", e => {
   if((el = q("[data-smk]"))){ smKind = el.dataset.smk; smOff.clear(); renderSmart(); $("#smText").focus(); return; }
   if((el = q("[data-smex]"))){ $("#smText").value = el.dataset.smex; renderSmart(); $("#smText").focus(); return; }
   if((el = q("[data-me]"))){ setMe(el.dataset.me); if($("#dlgEvent").open) renderComments(); return; }
+  if((el = q("[data-ts]"))){ TextSize.set(+el.dataset.ts); renderAll(); toast("글자 크기를 「"+el.textContent+"」로 바꿨어요."); return; }
   if((el = q("[data-scroll]"))){ $("#"+el.dataset.scroll).scrollIntoView({behavior:"smooth", block:"center"}); return; }
   if((el = q("[data-meal]"))){ openMeal(el.dataset.meal); return; }
   if((el = q("[data-shopadd]"))){ addShop([el.dataset.shopadd]); return; }
@@ -4767,7 +4785,7 @@ setInterval(() => { if(document.visibilityState!=="visible") return;
 
 $("#diDate").value = today; $("#dcBase").value = today; $("#dcA").value = today; dateCalc();
 setTimeout(() => Remind.check(), 3000);
-initSelects(); loadHero(); if(!Link.take()) route(location.hash.slice(1) || "home"); School.build(); renderAll(); Plan.check();
+TextSize.paint(); initSelects(); loadHero(); if(!Link.take()) route(location.hash.slice(1) || "home"); School.build(); renderAll(); Plan.check();
 loadWeather(false);
 if(Sync.cfg()) Sync.run();
 Feed.load(false);

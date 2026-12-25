@@ -254,6 +254,10 @@ dt{color:var(--dim)}dd{margin:0;white-space:pre-line}
 
 <script>
 "use strict";
+/* 가족 캘린더 설정의 글자 크기(이 기기만)를 여기에도 */
+(() => { let v = 1; try { v = +(localStorage.getItem("famcal-textsize") || 1); } catch(e){} if(![1.12, 1.25].includes(v)) return;
+  const walk = list => { for(const r of list){ if(r.style && r.style.fontSize && /px$/.test(r.style.fontSize)) r.style.fontSize = (Math.round(parseFloat(r.style.fontSize)*v*10)/10)+"px"; if(r.cssRules) walk(r.cssRules); } };
+  for(const ss of document.styleSheets){ try { walk(ss.cssRules); } catch(e){} } })();
 /* =====================================================================
    기본 일정 (예시). 앱 안의 「일정 추가·관리」에서도 고칠 수 있고, 앱에서 고친 값이 우선합니다.
    공개 저장소에 올린다면 아이 이름·실제 시간·전화번호를 여기 적지 말고 앱 안에서 넣으세요.
