@@ -633,6 +633,35 @@ select#evCal,select#qCal,select#anCal,select#annCal{font-weight:700}
 .tabbar{background:#fff}
 /* 큰 글자 설정에서 체크 줄·버튼 줄이 화면 밖으로 나가지 않게 */
 .h2row .right{flex-wrap:wrap;justify-content:flex-end}
+
+/* ===== 화면 다듬기 (2026-12-25) — 앱 전체를 한 가지 강조색·한 가지 모서리·한 가지 선 색으로 ===== */
+:root{--nv:var(--blue);--nl:#e4ecf4;--nk:#26384a;--ctl:#d3e1ee}
+/* 달력 도구줄: 각진 회색 상자 → 앱의 다른 버튼과 같은 둥근 모양 */
+.nwbtn,#v-cal .arrow,.nham{border-color:var(--ctl);border-radius:10px;color:var(--nk)}
+#v-cal .arrow{margin-right:0}
+#v-cal .calhead{gap:6px}
+#v-cal .calhead .arrow+.nwbtn{margin-left:4px}
+.nwbtn:active,#v-cal .arrow:active{background:var(--soft)}
+.viewseg{border:1px solid var(--ctl);border-radius:12px;overflow:hidden;background:#fff}
+.viewseg button,.viewseg select{border:0;border-left:1px solid var(--ctl);margin-left:0;font-weight:800;color:var(--dim)}
+.viewseg button:first-child{border-left:0}
+.viewseg button.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.nbtn,.qsave{border-radius:10px}
+/* 달력 칸: 선은 옅게, 요일은 가운데, 토요일은 파랑 */
+.cal{border-radius:12px 12px 0 0}
+.cal .wd{text-align:center;font-weight:800;color:var(--dim);background:#f8fbfe;padding:6px 0}
+.cal .wd.sat{color:var(--blue2)}
+.day.sat .num{color:var(--blue2)}
+.day.today{background:#f2f8fe}
+.day.sel{background:#eaf4fd;box-shadow:inset 0 0 0 2px var(--blue2)}
+.day .lb{border-radius:3px;margin:0 2px}
+/* 카드·칩: 그림자를 가볍게, 눌렀을 때 반응 */
+.card{box-shadow:0 1px 2px rgba(23,50,74,.04),0 6px 18px rgba(22,119,200,.06)}
+.chip:active,.btn:active,.tile:active,.member:active{transform:scale(.98)}
+.chip,.btn,.tile,.member{transition:transform .08s ease,background-color .15s ease}
+@media (prefers-reduced-motion:reduce){.chip,.btn,.tile,.member{transition:none}.chip:active,.btn:active,.tile:active,.member:active{transform:none}}
+/* 휴대폰: 누르기 쉬운 크기 (최소 40px) */
+@media (max-width:759px){ #v-cal .arrow{width:40px;height:40px} .nwbtn{height:40px;padding:0 13px} .viewseg button,.viewseg select{height:40px} .nham{border-radius:12px} }
 </style>
 <!-- 가족 기본 정보(이름·생일). 없으면 기본값으로 열립니다. -->
 <script src="family-config.js" onerror="void 0"></script>
