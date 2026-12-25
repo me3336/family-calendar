@@ -4189,7 +4189,7 @@ function smartParse(line, base){
   take(/\s매년(?=\s)/, () => { r.repeat = "yearly"; });
 
   // 날짜
-  const P = "(?:에|부터)?";
+  const P = "(?:에|부터|까지)?";   // "금요일까지 준비물"처럼 마감도 그 날짜로
   const range = (a, b) => { if(setD(a)===false) return false; if(b && b < a) b = ymd(+b.slice(0,4)+1, +b.slice(5,7), +b.slice(8,10)); if(b && b > a && diffDays(a,b) < 180) r.endDate = b; };
   take(new RegExp("\\s(\\d{4})[-./년]\\s*(\\d{1,2})[-./월]\\s*(\\d{1,2})일?(?:\\([일월화수목금토]\\))?"+P), m => setD(ymd(+m[1],+m[2],+m[3]))) ||
   take(/\s(\d{1,2})월\s*(\d{1,2})일?(?:\([일월화수목금토]\))?\s*(?:~|-|부터)\s*(?:(\d{1,2})월\s*)?(\d{1,2})일(?:\([일월화수목금토]\))?(?:까지)?/, m => range(near(+m[1],+m[2]), near(+(m[3]||m[1]),+m[4]))) ||
@@ -4200,7 +4200,10 @@ function smartParse(line, base){
   take(/\s(\d{1,3})\s*(일|주)\s*(?:뒤|후)(?:에)?(?=\s)/, m => setD(addDays(base, +m[1]*(m[2]==="주"?7:1)))) ||
   take(new RegExp("\\s(이번|다음|담)\\s*달\\s*(\\d{1,2})일"+P), m => { const x = new Date(B.getFullYear(), B.getMonth()+(m[1]==="이번"?0:1), 1); return setD(ymd(x.getFullYear(), x.getMonth()+1, +m[2])); }) ||
   take(new RegExp("\\s(이번|다다음|다음|담)\\s*주\\s*([일월화수목금토])(?:요일)?"+P+"(?=\\s)"), m => setD(dowDate(({"이번":0,"다음":1,"담":1,"다다음":2})[m[1]], DOWS.indexOf(m[2])))) ||
-  take(/\s(이번|다음|담)\s*주말(?:에)?(?=\s)/, m => setD(dowDate(m[1]==="이번"?0:1, 6))) ||
+  take(/\s(이번|다음|담)\s*주말(?:에|까지)?(?=\s)/, m => setD(dowDate(m[1]==="이번"?0:1, 6))) ||
+  take(/\s(이번|다음|담)\s*주\s*(?:까지|안에|중에?)(?=\s)/, m => setD(dowDate(m[1]==="이번"?0:1, 0))) ||   // 그 주 일요일까지
+  take(/\s(이번\s*달|이달|다음\s*달|담\s*달)?\s*말(?:일)?(?:까지|에)?(?=\s)/, m => { if(!m[1] && !/월말/.test(m[0])) return false; const k = m[1] && /다음|담/.test(m[1]) ? 2 : 1; const x = new Date(B.getFullYear(), B.getMonth()+k, 0); return setD(toStr(x)); }) ||
+  take(/\s월말(?:까지|에)?(?=\s)/, () => setD(toStr(new Date(B.getFullYear(), B.getMonth()+1, 0)))) ||
   take(new RegExp("\\s([일월화수목금토])요일"+P+"(?=\\s)"), m => setD(addDays(base, (DOWS.indexOf(m[1])-B.getDay()+7)%7))) ||
   take(/^\s([일월화수목금토])(?=\s+(?:오전|오후|아침|점심|낮|저녁|밤|새벽)?\s*\d)/, m => setD(addDays(base, (DOWS.indexOf(m[1])-B.getDay()+7)%7))) ||   // 맨 앞 "토 14:00"처럼 요일 한 글자 뒤에 시간 ("할 일 3시"의 "일"은 요일 아님)
   take(new RegExp("\\s(\\d{1,2})일"+P+"(?=\\s)"), m => { if(/\d월/.test(s)) return false; let ds = ymd(B.getFullYear(), B.getMonth()+1, +m[1]);
