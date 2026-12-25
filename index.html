@@ -325,7 +325,7 @@ table.imp input{width:20px;height:20px;accent-color:var(--blue)}
 .day.sun.today .num,.day.hol.today .num{color:#e5424d}
 .day.sel{background:#f3f8fd;box-shadow:inset 0 0 0 1px #333}
 .day .hn,.day .tn,.day .ln{font-size:10px;line-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;text-align:right;font-weight:400}
-.day .hn{color:var(--rose)}.day .tn,.day .ln{color:#767676}
+.day .hn{color:#c4234b}.day .tn,.day .ln{color:#767676}
 .day .lb{display:block;height:16px;line-height:16px;margin:0;padding:0 3px;font-size:10px;font-weight:400;color:#fff;border-radius:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .day .lt{display:block;height:15px;line-height:15px;padding:0 3px;font-size:10px;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .day .lt b{font-weight:700}
@@ -714,10 +714,11 @@ select#evCal,select#qCal,select#anCal,select#annCal{font-weight:700}
 /* ===== 어두운 화면 (2026-12-25) — 휴대폰이 다크 모드면 조율 화면처럼 어둡게. 아래 색 바꿈 목록은 위 규칙에서 밝은 바탕·글자색만 골라 만든 것 ===== */
 @media screen and (prefers-color-scheme:dark){   /* 인쇄할 때는 밝은 색 그대로 */
 :root{--bg:#0f151b;--card:#19222b;--ink:#e8eef4;--dim:#a3b1be;--line:#2d3a46;--soft:#222e39;--nl:#2d3a46;--nk:#e8eef4;--ctl:#3a4856;--sh:0 1px 2px rgba(0,0,0,.3);--gridln:#2d3a46;--rose:#f2547d;--blue:#5aaaf0;color-scheme:dark}
+.day .hn{color:var(--rose)}
 .day .tn,.day .ln{color:var(--dim)}
 /* 파란 글자는 밝게, 파란 바탕(흰 글자)은 진하게 그대로 */
 .btn.primary,.chip.on,.dayset input:checked+span,.viewseg button.on{background:#136fbb;border-color:#136fbb}
-.day.today .num,.tt .hc.today,.wkh .tag,.smbar b,.fab,.filtbtn.on{background:#136fbb}
+.day.today .num,.day.sun.today .num,.day.hol.today .num,.tt .hc.today,.wkh .tag,.smbar b,.fab,.filtbtn.on{background:#136fbb}
 .pill.src-g{color:#8fd8a6;background:#173323}.pill.src-fam{color:#ffb98a;background:#3a2516}.pill.src-n{color:#6fe3a4;background:#123425}.pill.src-f{color:#c4b5ff;background:#2a2347}
 /* 상단바 */
 .appbar{background:rgba(25,34,43,.96)}
