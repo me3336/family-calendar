@@ -3610,9 +3610,14 @@ $("#feedOff").addEventListener("click", async () => {
 });
 
 /* ===================== 백업 · 복원 ===================== */
+/* 이 앱이 아는 데이터 형식 번호. 데이터 파일에 더 큰 번호가 적혀 있으면 더 새 버전 앱이 저장한 것이라
+   이 기기는 저장하지 않음 (모르는 항목을 지우지 않게). 데이터 형식을 바꿀 때만 올리기 */
+const DATA_VERSION = 3;
 const PAYLOAD_KEYS = ["version","updatedAt","members","events","classes","todos","notices","diaries","annivs","cals","shops","notes","wishes","comments","links","plans","deleted","imports"];   // trash(휴지통)는 이 기기에만
 const payload = d => { const o = {}; PAYLOAD_KEYS.forEach(k => o[k] = d[k]); return o; };
-$("#jsonExportBtn").addEventListener("click", () => { download("가족캘린더-백업-"+today+".json", JSON.stringify(payload(S), null, 2), "application/json"); toast("백업 파일을 저장했어요."); });
+/* 데이터 파일에 있는데 이 앱이 모르는 항목(새 버전에서 생긴 것)은 지우지 않고 그대로 다시 씀 */
+const extraKeys = raw => { const o = {}; if(raw && typeof raw==="object" && !Array.isArray(raw)) Object.keys(raw).forEach(k => { if(!PAYLOAD_KEYS.includes(k)) o[k] = raw[k]; }); return o; };
+$("#jsonExportBtn").addEventListener("click", () => { download("가족캘린더-백업-"+today+".json", JSON.stringify(Object.assign(payload(S), {version:DATA_VERSION}), null, 2), "application/json"); toast("백업 파일을 저장했어요."); });
 $("#jsonImportBtn").addEventListener("click", () => $("#jsonInput").click());
 $("#jsonInput").addEventListener("change", e => {
   const f = e.target.files[0]; if(!f) return;
@@ -3696,15 +3701,19 @@ const Sync = {
     try {
       for(let attempt=0; ; attempt++){
         const remote = await this.get(S.gh.path);
-        let rd = null;
-        if(remote && remote.text){ try { rd = normalize(JSON.parse(remote.text)); } catch(e){ throw new Error("저장소의 데이터 파일 형식이 올바르지 않아요"); } }
+        let rd = null, raw = null;
+        if(remote && remote.text){ try { raw = JSON.parse(remote.text); rd = normalize(raw); } catch(e){ throw new Error("저장소의 데이터 파일 형식이 올바르지 않아요"); } }
+        if(raw && safeNum(raw.version) > DATA_VERSION){   // 더 새 버전 앱이 저장한 파일: 합치지도 쓰지도 않고 앱을 새로 받게 함
+          if(navigator.serviceWorker && navigator.serviceWorker.getRegistration) navigator.serviceWorker.getRegistration().then(r => r && r.update()).catch(() => {});
+          throw new Error("다른 휴대폰이 새 버전 앱으로 저장했어요. 이 기기에서 앱을 닫았다 다시 열어 새 버전으로 바꿔 주세요. (그 전까지는 저장하지 않아요)");
+        }
         Plan.pull();
         const merged = rd ? mergeData(S, rd) : S;
         const localChanged = canon(merged)!==canon(S), remoteChanged = !rd || canon(merged)!==canon(rd);
         if(localChanged){ PAYLOAD_KEYS.forEach(k => { if(k!=="version") S[k] = merged[k]; }); Plan.push(); persist(); initSelects(); renderAll(); }
         if(!remoteChanged) break;
         try {
-          await this.put(S.gh.path, JSON.stringify(payload(S), null, 1), remote && remote.sha, "가족 캘린더 업데이트 "+today);
+          await this.put(S.gh.path, JSON.stringify(Object.assign(extraKeys(raw), payload(S), {version:DATA_VERSION}), null, 1), remote && remote.sha, "가족 캘린더 업데이트 "+today);
           if(S.gh.icsPath){ const ic = await this.get(S.gh.icsPath).catch(() => null); await this.put(S.gh.icsPath, familyIcs(true), ic && ic.sha, "구독용 일정 갱신"); }
           break;
         } catch(e){ if(!e.conflict || attempt>=2) throw e; }   // 다른 휴대폰이 동시에 저장했으면 다시 합쳐서 저장

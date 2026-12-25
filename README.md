@@ -41,6 +41,7 @@
 - **한 주 / 하루 보기**, 토·일(일정이 있을 때만), 요일별 하교 시각, 겹침·이동 시간 알림, 한 달 비용 합계. 컴퓨터에서는 학원 칸을 마우스로 끌어서 옮길 수 있습니다.
 
 > 휴대폰 여러 대에서 쓸 때는 **모든 기기를 최신 버전으로 맞춘 뒤** 동기화하세요. 예전 버전이 저장하면 쪽지·장보기·댓글·시간표 조율 내용이 데이터 파일에서 빠집니다.
+> 이번 버전부터는 데이터 파일에 형식 번호(`version`)를 적고, 앱이 모르는 항목은 지우지 않고 그대로 다시 씁니다. 더 새 버전 앱이 저장한 파일을 만나면 그 기기는 저장을 멈추고 앱을 새로 열라고 알려 줍니다. 이 보호는 이번 버전 앱부터라서, 예전 앱이 남아 있는 기기는 한 번 새로 열어 주세요.
 
 ## 파일 구성
 
@@ -143,6 +144,7 @@ git push -u origin main
 2. `family-data` 저장소에 아래 두 파일을 같은 경로로 올립니다 (GitHub 웹: **Add file → Create new file** 에서 이름 칸에 경로를 그대로 입력 후 내용 붙여넣기)
    - `scripts/naver_caldav.py` ← [`naver-sync/scripts/naver_caldav.py`](naver-sync/scripts/naver_caldav.py)
    - `.github/workflows/naver-sync.yml` ← [`naver-sync/.github/workflows/naver-sync.yml`](naver-sync/.github/workflows/naver-sync.yml)
+   - 이 두 파일이 바뀌면 `family-data`에 있는 것도 새 내용으로 바꿔 주세요. (2026-12-25: 앱과 매시간 작업이 `naver-outbox.json`을 동시에 고쳐도 저장이 실패하지 않게 고침)
 3. `family-data` → **Settings → Secrets and variables → Actions → New repository secret** 으로 두 개 등록
    - `NAVER_ID` : 네이버 아이디
    - `NAVER_PW` : 네이버 비밀번호 또는 애플리케이션 비밀번호
