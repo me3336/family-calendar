@@ -639,7 +639,9 @@ select#evCal,select#qCal,select#anCal,select#annCal{font-weight:700}
 .h2row .right{flex-wrap:wrap;justify-content:flex-end}
 
 /* ===== 화면 다듬기 (2026-12-25) — 앱 전체를 한 가지 강조색·한 가지 모서리·한 가지 선 색으로 ===== */
-:root{--nv:var(--blue);--nl:#e4ecf4;--nk:#26384a;--ctl:#d3e1ee}
+:root{--nv:var(--blue);--nl:#e4ecf4;--nk:#26384a;--ctl:#d3e1ee;--gridln:#edf5fc}
+/* 일정 출처 표시(구글·네이버·파일) */
+.pill.src-g{color:#188038;background:#e6f4ea}.pill.src-fam{color:#c2410c;background:#fff1e6}.pill.src-n{color:#03a94e;background:#e9fbf1}.pill.src-f{color:#5b3fd9;background:#f2efff}
 /* 달력 도구줄: 각진 회색 상자 → 앱의 다른 버튼과 같은 둥근 모양 */
 .nwbtn,#v-cal .arrow,.nham{border-color:var(--ctl);border-radius:10px;color:var(--nk)}
 #v-cal .arrow{margin-right:0}
@@ -702,7 +704,8 @@ select#evCal,select#qCal,select#anCal,select#annCal{font-weight:700}
 
 /* ===== 어두운 화면 (2026-12-25) — 휴대폰이 다크 모드면 조율 화면처럼 어둡게. 아래 색 바꿈 목록은 위 규칙에서 밝은 바탕·글자색만 골라 만든 것 ===== */
 @media (prefers-color-scheme:dark){
-:root{--bg:#0f151b;--card:#19222b;--ink:#e8eef4;--dim:#a3b1be;--line:#2d3a46;--soft:#222e39;--nl:#2d3a46;--nk:#e8eef4;--ctl:#3a4856;--sh:0 1px 2px rgba(0,0,0,.3);color-scheme:dark}
+:root{--bg:#0f151b;--card:#19222b;--ink:#e8eef4;--dim:#a3b1be;--line:#2d3a46;--soft:#222e39;--nl:#2d3a46;--nk:#e8eef4;--ctl:#3a4856;--sh:0 1px 2px rgba(0,0,0,.3);--gridln:#2d3a46;color-scheme:dark}
+.pill.src-g{color:#8fd8a6;background:#173323}.pill.src-fam{color:#ffb98a;background:#3a2516}.pill.src-n{color:#6fe3a4;background:#123425}.pill.src-f{color:#c4b5ff;background:#2a2347}
 /* 상단바 */
 .appbar{background:rgba(25,34,43,.96)}
 .sync{background:var(--card)}
@@ -824,7 +827,6 @@ body{background:var(--card)}
 .appbar{background:rgba(15,21,27,.92)}
 .tabbar{background:var(--card);border-top-color:var(--line)}
 input,select,textarea{background:var(--soft);color:var(--ink);border-color:var(--line)}
-.tt .col,.dayg .col{background-image:repeating-linear-gradient(180deg,transparent 0 44px,var(--line) 44px 45px)!important}
 .tt .hc.today{background:var(--blue);color:#fff}
 .day.today{background:#1b2a39}.day.sel{background:#1f3347}
 .card{box-shadow:none}
@@ -898,7 +900,7 @@ input,select,textarea{background:var(--soft);color:var(--ink);border-color:var(-
     <aside class="nside" id="calSide" aria-label="캘린더 메뉴">
       <div class="nbtns"><button type="button" class="nbtn" data-add="event">일정 쓰기</button><button type="button" class="nbtn" id="annivMgr">기념일 관리</button></div>
       <div class="mini" id="miniCal"></div>
-      <button type="button" class="nlink" id="calAll"><span class="n31">31</span>전체 일정 보기</button>
+      <button type="button" class="nlink" id="calAll"><span class="n31" aria-hidden="true">31</span>전체 일정 보기</button>
       <div class="ngrp"><div class="ngh">내 캘린더<button type="button" class="ncadd" id="calAdd" aria-label="캘린더 추가" title="캘린더 추가">+</button></div><div id="calList"></div></div>
       <div class="ngrp">
         <button type="button" class="nlink" id="calImpBtn"><span class="nic">☆</span>중요 일정 보기</button>
@@ -1875,10 +1877,10 @@ function itemRow(it, ds, o){
   }
   if(it.k==="anniv" && it.a.lunar) meta.push("음력 "+it.a.lm+"."+it.a.ld);
   if(it.k==="todo") meta.push("할 일 마감"); if(it.k==="notice") meta.push("가정통신문 기한");
-  const badge = it.ev && it.ev.source==="google" ? ' <span class="pill" style="color:#188038;background:#e6f4ea">구글</span>'
-              : it.ev && it.ev.source==="naver" && /가족/.test(it.ev.calName||"") ? ' <span class="pill" style="color:#c2410c;background:#fff1e6">👪 가족</span>'
-              : it.ev && it.ev.source==="naver" ? ' <span class="pill" style="color:#03a94e;background:#e9fbf1">네이버</span>'
-              : it.ev && it.ev.source==="file" ? ' <span class="pill" style="color:#5b3fd9;background:#f2efff">파일</span>' : "";
+  const badge = it.ev && it.ev.source==="google" ? ' <span class="pill src-g">구글</span>'
+              : it.ev && it.ev.source==="naver" && /가족/.test(it.ev.calName||"") ? ' <span class="pill src-fam">👪 가족</span>'
+              : it.ev && it.ev.source==="naver" ? ' <span class="pill src-n">네이버</span>'
+              : it.ev && it.ev.source==="file" ? ' <span class="pill src-f">파일</span>' : "";
   const icons = it.ev ? (it.ev.important?'<span class="ico" title="중요">⭐</span>':"")+(it.ev.private?'<span class="ico" title="비공개">🔒</span>':"")+(it.ev.alarm!==""&&it.ev.alarm!=null?'<span class="ico" title="알림">🔔</span>':"")+(cmtCount(it.ev.id)?'<span class="ico" title="댓글">💬'+cmtCount(it.ev.id)+'</span>':"") : "";
   const time = it.cont ? "<small>"+(it.endT ? "~"+esc(it.endT) : "계속")+"</small>" : it.t ? esc(it.t)+(it.e?"<small>~"+esc(it.e)+"</small>":"") : ((it.k==="bday"||it.k==="anniv") ? "" : "<small>종일</small>");
   const open = it.k==="ev" ? 'data-open-ev="'+esc(it.ev.id)+'" data-ds="'+ds+'"' : it.k==="cls" ? 'data-open-cls="'+esc(it.c.id)+'"' : it.k==="bday" ? 'data-open-mb="'+esc(it.m.id)+'"' : it.k==="anniv" ? 'data-open-an="'+esc(it.a.id)+'"' : 'data-goto="kids"';
@@ -2251,7 +2253,7 @@ function renderDay(){
   const n = lanes.length || 1;
   html += '<div class="dayg"><div class="axis" style="height:'+H+'px">';
   for(let m=lo+60; m<hi; m+=60) html += '<span style="top:'+((m-lo)*PX)+'px">'+(m/60)+'</span>';
-  html += '</div><div class="col" style="height:'+H+'px;background:repeating-linear-gradient(180deg,transparent 0 '+(60*PX-1)+'px,#edf5fc '+(60*PX-1)+'px '+(60*PX)+'px)">';
+  html += '</div><div class="col" style="height:'+H+'px;background:repeating-linear-gradient(180deg,transparent 0 '+(60*PX-1)+'px,var(--gridln) '+(60*PX-1)+'px '+(60*PX)+'px)">';
   if(ds===today){ const nm = nowMin(); if(nm>=lo && nm<=hi) html += '<div class="nowline" style="top:'+((nm-lo)*PX)+'px" aria-hidden="true"></div>'; }
   placed.forEach(p => {
     const it = p.it, open = it.k==="ev" ? 'data-open-ev="'+esc(it.ev.id)+'" data-ds="'+ds+'"' : it.k==="cls" ? 'data-open-cls="'+esc(it.c.id)+'"' : 'data-goto="kids"';
@@ -2411,7 +2413,7 @@ function renderTimetable(){
     const dates = dayIdx.map(w => addDays(mon, (w+6)%7));
     dates.forEach(ds => { const hol = Hol.get(ds);
       html += '<div class="hc'+(ds===today?" today":"")+(hol?" hol":"")+'">'+WD[parse(ds).getDay()]+'<small>'+fmtShort(ds)+'</small></div>'; });
-    const grid = 'background:repeating-linear-gradient(180deg,transparent 0 '+(60*PX-1)+'px,#edf5fc '+(60*PX-1)+'px '+(60*PX)+'px);height:'+H+'px';
+    const grid = 'background:repeating-linear-gradient(180deg,transparent 0 '+(60*PX-1)+'px,var(--gridln) '+(60*PX-1)+'px '+(60*PX)+'px);height:'+H+'px';
     html += '<div class="axis" style="height:'+H+'px">';
     for(let m=lo+60; m<hi; m+=60) html += '<span style="top:'+((m-lo)*PX)+'px">'+(m/60)+'</span>';
     html += '</div>';
