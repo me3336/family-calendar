@@ -863,6 +863,25 @@ input,select,textarea{background:var(--soft);color:var(--ink);border-color:var(-
 #cpTop{background:linear-gradient(120deg,#3a1d28,#16283a)}
 .tt .offcol{background:repeating-linear-gradient(45deg,#3a1d26 0 8px,var(--card) 8px 16px)}
 }
+/* 월간 달력 점 보기 (휴대폰 기본 달력처럼): 날짜 아래 공휴일·절기 이름, 일정 수만큼 색 점. 일정 목록은 아래 패널 */
+#cal.dots .day{min-height:58px;padding:2px 0 5px;gap:0;align-items:center;justify-content:flex-start;text-align:center}
+#cal.dots .day .top{justify-content:center;padding:4px 0 0;height:auto}
+#cal.dots .day .num{display:inline-block;margin:0!important}
+#cal.dots .day .hn,#cal.dots .day .tn{display:block;width:100%;height:14px;line-height:14px;font-size:9.5px;text-align:center;padding:0 1px}
+#cal.dots .day .dts{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:2px;min-height:7px;padding:2px 1px 0;line-height:0}
+#cal.dots .day .dts i{width:6px;height:6px;border-radius:50%;display:block}
+#cal.dots .day .dts b{font-size:9px;line-height:6px;color:var(--dim);font-weight:800}
+#cal.dots .day.out .dts{opacity:.6}
+#cal.fold .day.fh{display:none}
+#selCard.sheet{border-top-left-radius:18px;border-top-right-radius:18px;padding-top:4px}
+.grab{display:flex;justify-content:center;align-items:center;height:22px;margin:0 auto 2px;width:96px;cursor:grab;touch-action:none;border-radius:11px}
+.grab i{display:block;width:40px;height:5px;border-radius:3px;background:#b8c2cc}
+.grab:focus-visible{outline:2px solid var(--blue2);outline-offset:2px}
+.grab[hidden]{display:none}
+@media (min-width:760px){ .grab{display:none!important} #cal.dots .day{min-height:84px} #cal.dots .day .hn,#cal.dots .day .tn{font-size:11px} #cal.dots .day .dts i{width:8px;height:8px} }
+@media (max-width:759px){ #cal:not(.dots) .day .lt{height:16px;line-height:16px;margin:1px 1px 0;border-radius:3px} }   /* 휴대폰 칩 보기: 시간 있는 일정도 옅은 색 칩으로 */
+@media (max-width:759px){ #cal:not(.dots) .day{min-height:98px} }
+@media screen and (prefers-color-scheme:dark){ .grab i{background:#4a5866} }
 </style>
 <!-- 가족 기본 정보(이름·생일). 없으면 기본값으로 열립니다. -->
 <script src="family-config.js" onerror="void 0"></script>
@@ -961,7 +980,7 @@ input,select,textarea{background:var(--soft);color:var(--ink);border-color:var(-
           <div class="viewseg" id="calViewSeg" aria-label="보기 방식">
             <button type="button" data-cview="day">일간</button><button type="button" data-cview="week">주간</button><button type="button" data-cview="month" class="on">월간</button><button type="button" data-cview="list">목록</button><select id="calWk" aria-label="주말 표시"><option value="0">전체</option><option value="1">평일</option></select>
           </div>
-          <div class="calright"><button class="nwbtn" type="button" id="calPrint" aria-label="인쇄" title="인쇄">🖨</button></div>
+          <div class="calright"><button class="nwbtn" type="button" id="calDots" aria-pressed="false" title="일정을 점으로 보기 / 이름으로 보기">점</button><button class="nwbtn" type="button" id="calPrint" aria-label="인쇄" title="인쇄">🖨</button></div>
         </div>
         <div class="cal" id="cal"></div>
         <div id="calLegend" aria-label="일정 색 안내"></div>
@@ -972,6 +991,7 @@ input,select,textarea{background:var(--soft);color:var(--ink);border-color:var(-
         </div>
       </div>
       <div class="card" id="selCard">
+        <div class="grab" id="selGrab" role="button" tabindex="0" hidden><i></i></div>
         <div class="h2row"><h2 id="selTitle"></h2><span class="sub" id="selLunar"></span>
           <span class="right"><button class="btn small" type="button" data-cview="day">일간 ›</button><button class="btn small primary" type="button" data-add="event">+ 일정</button></span></div>
         <div id="selDay"></div>
@@ -2297,6 +2317,10 @@ function renderCalendar(){
   $("#annivMgr").classList.toggle("on", calView==="anniv");
   { const o = $("#v-cal .calopts"); if(o) o.hidden = calView==="anniv"; }
   $("#cal").hidden = !month; $("#calAlt").hidden = month; $("#selCard").hidden = !month;
+  { const b = $("#calDots"); b.hidden = calView!=="month"; b.setAttribute("aria-pressed", calDots ? "true" : "false"); b.textContent = calDots ? "칩" : "점";
+    b.setAttribute("aria-label", calDots ? "일정 이름으로 보기" : "일정을 점으로 보기");
+    const g = $("#selGrab"); g.hidden = !(month && calDots); g.setAttribute("aria-label", calFold ? "달력 한 달 펼치기" : "달력을 한 주로 접기"); g.setAttribute("aria-expanded", calFold ? "false" : "true");
+    $("#selCard").classList.toggle("sheet", month && calDots); }
   $("#calViewSeg").hidden = !!q; document.querySelector("#calCard .calhead").hidden = !!q;
   $("#calYm").textContent = calLabel();
   if(q){ $("#calAlt").innerHTML = renderSearch(q); return; }
@@ -2394,13 +2418,19 @@ function solarTerm(ds){
 }
 const WIDE = window.matchMedia("(min-width:760px)");
 let calWk = localStorage.getItem("famcal-cal-wk")==="1";
+// 월간 달력 보기: 일정 이름(칩) 또는 점. 이 기기에만 기억(데이터 파일에는 넣지 않음). calFold = 점 보기에서 고른 주만 보이게 접기
+let calDots = localStorage.getItem("famcal-cal-dots")==="1", calFold = false;
 const ampm = t => { if(!t) return ""; const p = t.split(":").map(Number); return (p[0]<12 ? "오전 " : "오후 ")+pad(p[0]%12||12)+":"+pad(p[1]||0); };
 function lunarMark(ds, first){ const L = Lunar.of(ds); if(!L || !L.m) return ""; return (first || L.d===1 || L.d===15 || ds===today || ds===selected) ? "(음) "+(L.leap?"윤":"")+L.m+"."+pad(L.d) : ""; }
 const HOL_SHORT = {"설날 연휴":"연휴", "추석 연휴":"연휴", "부처님오신날":"부처님", "크리스마스":"성탄절", "기독탄신일":"성탄절", "어린이날":"어린이", "대체공휴일":"대체", "임시공휴일":"임시"};
 function renderMonth(){
-  const wide = WIDE.matches, cols = calWk ? [1,2,3,4,5] : [0,1,2,3,4,5,6], cap = wide ? 5 : 3, cal = $("#cal");
+  const wide = WIDE.matches, cols = calWk ? [1,2,3,4,5] : [0,1,2,3,4,5,6], cap = wide ? 5 : 4, cal = $("#cal");
   cal.classList.toggle("c5", calWk); cal.style.gridTemplateColumns = "repeat("+cols.length+",minmax(0,1fr))";
   const first = new Date(calY, calM, 1), startDow = first.getDay();
+  // 점 보기: 칸에는 날짜·공휴일 이름·일정 수만큼 색 점만, 일정 목록은 아래 패널에서. 접으면 고른 날이 있는 주만
+  const dots = calDots, gs = toStr(new Date(calY, calM, 1-startDow)), sw = Math.floor(Math.round((parse(selected) - parse(gs))/864e5)/7);
+  const fold = dots && calFold && !wide;
+  cal.classList.toggle("dots", dots); cal.classList.toggle("fold", fold);
   let html = cols.map(i => '<div class="wd'+(i===0?" sun":i===6?" sat":"")+'">'+WD[i]+'</div>').join(""), firstCell = true;
   const weeks = Math.ceil((startDow + new Date(calY, calM+1, 0).getDate())/7), legend = new Map();
   for(let i=0; i<weeks*7; i++){
@@ -2413,6 +2443,16 @@ function renderMonth(){
     let hs = hol ? (!wide && HOL_SHORT[hol] || hol) : ""; if(!wide && ds===today && hs.length>2) hs = hs.slice(0,2);
     const right = hol ? '<span class="hn'+(!wide && (hs.length>2 || ds===today) ? " h3" : "")+'" title="'+esc(hol)+'">'+esc(hs)+'</span>' : term ? '<span class="tn">'+term+'</span>' : wide ? '<span class="ln">'+lunarMark(ds, firstCell)+'</span>' : "";
     firstCell = false;
+    if(dots){
+      const sub = hol ? '<span class="hn" title="'+esc(hol)+'">'+esc(hs)+'</span>' : term ? '<span class="tn">'+term+'</span>' : '<span class="tn">'+(wide ? lunarMark(ds, firstCell) : "")+'</span>';
+      firstCell = false;
+      const dd = items.slice(0, 5).map(it => '<i style="background:'+solid(itemColor(it))+'"></i>').join("")+(items.length>5 ? '<b>+</b>' : "");
+      const w = Math.floor(i/7), hide = fold && w!==Math.min(Math.max(sw, 0), weeks-1);
+      html += '<button type="button" class="day'+(out?" out":"")+(dow===0?" sun":dow===6?" sat":"")+(hol?" hol":"")+(ds===today?" today":"")+(ds===selected?" sel":"")+(hide?" fh":"")+
+        '" data-date="'+ds+'" aria-label="'+fmt(ds)+(hol?" "+esc(hol):"")+(items.length?" 일정 "+items.length+"개":"")+'"'+(hide?' hidden':'')+'>'+
+        '<span class="top"><span class="num">'+d.getDate()+'</span></span>'+sub+'<span class="dts" aria-hidden="true">'+dd+'</span></button>';
+      continue;
+    }
     const n = items.length > cap ? cap-1 : items.length;
     const lines = items.slice(0, n).map(it => {
       const at = it.k==="ev" ? ' data-open-ev="'+esc(it.ev.id)+'" data-ds="'+ds+'"' : it.k==="cls" ? ' data-open-cls="'+esc(it.c.id)+'"' :
@@ -2425,7 +2465,7 @@ function renderMonth(){
         const sp = it.ev ? evSpan(it.ev) : 0, os = sp ? occStart(it.ev, ds) : "", join = (it.cont && dow!==cols[0] ? " cs" : "")+(sp && os && ds < addDays(os, sp) && dow!==cols[cols.length-1] ? " ce" : "");
         return '<span class="lb'+join+'"'+at+' title="'+esc(it.title)+'" style="background:'+solid(c)+';color:'+textOn(solid(c))+'">'+(show ? pre+ic+esc(it.title) : "&nbsp;")+'</span>';
       }
-      return '<span class="lt"'+at+' title="'+esc((it.t?ampm(it.t)+" ":"")+it.title)+'" style="color:'+inkOf(c)+'">'+(wide ? '<b>'+ampm(it.t)+'</b> ' : "")+ic+esc(it.title)+'</span>';
+      return '<span class="lt"'+at+' title="'+esc((it.t?ampm(it.t)+" ":"")+it.title)+'" style="color:'+inkOf(c)+(wide ? "" : ";background:color-mix(in srgb,"+solid(c)+" 16%,transparent)")+'">'+(wide ? '<b>'+ampm(it.t)+'</b> ' : "")+ic+esc(it.title)+'</span>';
     }).join("");
     html += '<button type="button" class="day'+(out?" out":"")+(dow===0?" sun":dow===6?" sat":"")+(hol?" hol":"")+(ds===today?" today":"")+(ds===selected?" sel":"")+
       '" data-date="'+ds+'" aria-label="'+fmt(ds)+(hol?" "+esc(hol):"")+(items.length?" 일정 "+items.length+"개":"")+'">'+
@@ -3069,7 +3109,7 @@ function calDayTap(el){ const ds = el.dataset.date, again = ds===selected; selec
   if(d.getMonth()!==calM){ calY = d.getFullYear(); calM = d.getMonth(); } renderCalendar(); renderSelDay();
   // PC는 한 번, 휴대폰은 같은 날을 한 번 더 누르면 빠른 입력창
   if(WIDE.matches || again) openQuick(ds, $('#cal .day[data-date="'+ds+'"]'));
-  else { closeQuick(); $("#selTitle").scrollIntoView({behavior:"smooth", block:"start"}); }
+  else { closeQuick(); if(!calDots) $("#selTitle").scrollIntoView({behavior:"smooth", block:"start"}); }
 }
 document.addEventListener("click", e => {
   const t = e.target, q = s => t.closest(s);
@@ -3130,6 +3170,8 @@ document.addEventListener("click", e => {
   if(t.id==="searchClear"){ searchQ = ""; $("#calSearch").value = ""; renderCalendar(); return; }
   if(t.id==="calFiltBtn"){ t.setAttribute("aria-expanded", t.parentElement.classList.toggle("openf")); return; }
   if(t.id==="calPrint"){ window.print(); return; }
+  if(t.id==="calDots"){ calDots = !calDots; calFold = false; lsSet("famcal-cal-dots", calDots ? "1" : "0"); renderCalendar(); return; }
+  if((el = q("#selGrab"))){ calFold = grabDir ? grabDir < 0 : !calFold; grabDir = 0; renderCalendar(); return; }
   if(t.id==="sampleBtn2"){ addSample(); return; }
   if(t.id==="copySub"){ const i = $("#subUrl"); (navigator.clipboard ? navigator.clipboard.writeText(i.value) : Promise.reject()).then(() => toast("주소를 복사했어요."), () => { i.select(); toast("주소를 길게 눌러 복사해 주세요."); }); return; }
 });
@@ -3201,6 +3243,12 @@ $("#qAdd").addEventListener("keydown", e => { if(e.key==="Escape"){ e.stopPropag
 $("#qAll").addEventListener("change", qTimeUI);
 $("#qStart").addEventListener("change", () => { const s = $("#qStart").value, en = $("#qEnd").value; if(s && (!en || en <= s)){ const m = Math.min(tmin(s)+60, 23*60+59); $("#qEnd").value = pad(Math.floor(m/60))+":"+pad(m%60); } });
 WIDE.addEventListener("change", () => { $("#ncal").classList.remove("open"); closeQuick(); renderCalendar(); });
+/* 점 보기 아래 패널 손잡이: 위로 끌면 달력을 고른 주만 남기고 접고, 아래로 끌면 한 달을 펼침. 그냥 누르면 접기·펼치기 */
+let grabDir = 0, grabY = null;
+$("#selGrab").addEventListener("pointerdown", e => { grabY = e.clientY; grabDir = 0; });
+$("#selGrab").addEventListener("pointerup", e => { if(grabY===null) return; const dy = e.clientY - grabY; grabY = null; grabDir = dy < -15 ? -1 : dy > 15 ? 1 : 0; });
+$("#selGrab").addEventListener("touchmove", e => e.preventDefault(), {passive:false});   // 손잡이를 끌 때 화면이 같이 밀리지 않게
+$("#selGrab").addEventListener("keydown", e => { if(e.key==="Enter" || e.key===" "){ e.preventDefault(); calFold = !calFold; renderCalendar(); } });
 let searchTimer = null;
 $("#calSearch").addEventListener("input", e => { clearTimeout(searchTimer); searchTimer = setTimeout(() => { searchQ = e.target.value; renderCalendar(); }, 200); });
 function calNav(dir){
