@@ -440,7 +440,8 @@ function render(){
   paint($("#kidBar"), KIDS.map(x => '<button type="button" class="chip" data-k="kid'+esc(x.id)+'" data-kid="'+esc(x.id)+'" aria-pressed="'+(x.id===kid)+'">'+esc(x.name)+'</button>').join(""));
   paint($("#chipBar"), moves.map(it => '<button type="button" class="chip mv c-'+it.color+'" data-k="mv'+esc(it.id)+'" data-edit="'+esc(it.id)+'">✎ '+esc(it.name)+' 조율</button>').join("")+
     '<button type="button" class="chip" data-k="old" data-act="old" aria-pressed="'+showOld+'">기존 참고 일정 '+(showOld?"숨김":"표시")+'</button>'+
-    '<button type="button" class="chip" data-act="paste">글로 한 번에 넣기</button><button type="button" class="chip" data-act="manage">일정 추가·관리</button><button type="button" class="chip" data-act="reset">↺ 기본값 복원</button>');
+    // 예시 일정일 때는 위 안내 상자에 같은 단추가 있고 이미 기본값이라, 겹치는 단추는 빼서 휴대폰 화면을 줄임
+    (isExample() ? "" : '<button type="button" class="chip" data-act="paste">글로 한 번에 넣기</button>')+'<button type="button" class="chip" data-act="manage">일정 추가·관리</button>'+(isExample() ? "" : '<button type="button" class="chip" data-act="reset">↺ 기본값 복원</button>'));
   $$("#viewSeg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.view===view));
   $("#grid").hidden = view==="day"; $("#dayView").hidden = view!=="day"; $("#gapSel").value = String(gapMin);
   renderGrid(showOld, vd); if(view==="day") renderFlow(showOld, vt); renderSum();
