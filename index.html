@@ -604,7 +604,7 @@ select#evCal,select#qCal,select#anCal,select#annCal{font-weight:700}
   #calCard{padding:10px 6px}
   .day .lb,.day .lt,.day .hn,.day .tn{text-overflow:clip;padding-left:2px;padding-right:0;letter-spacing:-.03em}
   .day .lb{margin-left:1px!important;margin-right:1px!important}
-  .day .hn.h3{font-size:9px;letter-spacing:-.09em;padding-left:0}
+  .day .hn.h3{font-size:9px;letter-spacing:-.09em;padding-left:0} .day .hn.hid{visibility:hidden}
 }
 @media (min-width:341px) and (max-width:480px){ .sheet .fg{grid-template-columns:1fr 1fr;gap:0 8px}
   .sheet .fg input[type=date],.sheet .fg input[type=time]{padding:10px 6px;font-size:16px;letter-spacing:-.03em} }
@@ -1598,7 +1598,7 @@ const TextSize = {
   apply(v){ let st = document.getElementById("tsCss"); if(v===1){ if(st) st.remove(); }
     else { if(!st){ st = document.createElement("style"); st.id = "tsCss"; document.head.appendChild(st); } st.textContent = this.css(v); }
     document.documentElement.dataset.textsize = v; },
-  set(v){ lsSet(LS.ts, String(v)); this.apply(v); this.paint(); },
+  set(v){ lsSet(LS.ts, String(v)); this.apply(v); this.paint(); renderAll(); },   // 글자 크기에 맞춰 달력 칸 글자 다시 맞춤
   paint(){ const v = this.get(); $$("#tsPick [data-ts]").forEach(b => { const on = +b.dataset.ts===v; b.classList.toggle("on", on); b.setAttribute("aria-checked", on); }); }
 };
 if(TextSize.get()!==1) TextSize.apply(TextSize.get());   // 보통이면 손대지 않음
@@ -2430,6 +2430,9 @@ function renderMonth(){
       (items.length>n?'<span class="more">+'+(items.length-n)+'</span>':"")+stk+'</button>';
   }
   cal.innerHTML = html;
+  // 그래도 넘치는 공휴일 이름(아주 좁은 휴대폰 등)은 더 작게 → 두 글자로 → 그래도 넘치면 숨김 (날짜 숫자가 빨갛고 아래 목록에 전체 이름)
+  if(!wide) $$("#cal .day .hn").forEach(h => { const over = () => h.scrollWidth > h.clientWidth+1;
+    if(over()){ h.classList.add("h3"); if(over() && h.textContent.length>2) h.textContent = h.textContent.slice(0,2); if(over()) h.classList.add("hid"); } });
   $("#calLegend").innerHTML = Array.from(legend).map(l => '<span><i style="background:'+l[1]+'"></i>'+esc(l[0])+'</span>').join("");
 }
 /* 왼쪽 메뉴: 작은 달력 · 내 캘린더 · 바로가기 */
