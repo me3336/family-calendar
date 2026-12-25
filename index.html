@@ -2642,6 +2642,15 @@ if($("#qAdd")) new MutationObserver(() => { if(quickOpen()){ if(!(history.state 
   .observe($("#qAdd"), {attributes:true, attributeFilter:["hidden"]});
 $$("dialog [data-close]").forEach(b => b.addEventListener("click", () => b.closest("dialog").close()));
 $$("dialog.sheet").forEach(d => d.addEventListener("click", e => { if(e.target===d) d.close(); }));   // 바깥 누르면 닫기
+/* 휴대폰: 창 맨 위(손잡이 줄)를 아래로 끌어내리면 닫기. 조금만 끌면 제자리로 */
+$$("dialog.sheet").forEach(d => { const hd = d.querySelector(".hd"); if(!hd) return; let y0 = null, dy = 0;
+  hd.addEventListener("touchstart", e => { if(WIDE.matches || e.touches.length!==1 || e.target.closest("button,input,select,a")) { y0 = null; return; } y0 = e.touches[0].clientY; dy = 0; d.style.transition = "none"; }, {passive:true});
+  hd.addEventListener("touchmove", e => { if(y0==null) return; dy = Math.max(0, e.touches[0].clientY - y0); d.style.transform = dy ? "translateY("+dy+"px)" : ""; }, {passive:true});
+  const end = () => { if(y0==null) return; y0 = null; d.style.transition = "transform .18s ease-out";
+    if(dy > 110){ d.style.transform = "translateY(100%)"; setTimeout(() => { d.close(); d.style.transform = ""; d.style.transition = ""; }, 170); }
+    else d.style.transform = ""; };
+  hd.addEventListener("touchend", end); hd.addEventListener("touchcancel", end);
+});
 $$("dialog").forEach(d => d.addEventListener("close", () => { if(d.contains($("#toast"))) document.body.appendChild($("#toast")); }));
 
 let editEv = null, editOcc = "", EV_HINT = "";

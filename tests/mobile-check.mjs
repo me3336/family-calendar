@@ -1,4 +1,4 @@
-/* 휴대폰 손동작 점검: 뒤로 가기 버튼, 좌우로 밀기, 달력 칸 누르기, 홈 화면 바로가기가 그대로 되는지 확인합니다.
+/* 휴대폰 손동작 점검: 뒤로 가기 버튼, 좌우로 밀기, 달력 칸 누르기, 홈 화면 바로가기, 창 끌어내려 닫기가 그대로 되는지 확인합니다.
    준비: npm i -D playwright && npx playwright install chromium
    실행: python -m http.server 8000  (다른 창에서)  →  node tests/mobile-check.mjs http://127.0.0.1:8000
    결과: 항목마다 OK/FAIL, 하나라도 FAIL이면 끝날 때 종료 코드 1 */
@@ -72,6 +72,20 @@ await run('5', async () => { // 5. 홈 화면 바로가기 #add: 말하듯 추�
   const r = await openIds(page);
   check('#add 바로가기로 말하듯 추가 열기', r.length === 1 && r[0] === 'dlgSmart', r);
   check('오류 없음 (바로가기)', !errs.length, errs);
+  await ctx.close();
+});
+await run('6', async () => { // 6. 창 맨 위를 아래로 끌면 닫힘, 조금만 끌면 그대로
+  const { ctx, page, errs } = await phone('home');
+  const drag = dist => page.evaluate(dist => { const d = document.querySelector('dialog[open]'), el = d.querySelector('.hd h3'), r = el.getBoundingClientRect(), x = r.left + 20, y = r.top + 5;
+    const T = cy => new Touch({ identifier:1, target:el, clientX:x, clientY:cy });
+    el.dispatchEvent(new TouchEvent('touchstart', { touches:[T(y)], changedTouches:[T(y)], bubbles:true }));
+    for (let k = 1; k <= 5; k++) el.dispatchEvent(new TouchEvent('touchmove', { touches:[T(y + dist*k/5)], changedTouches:[T(y + dist*k/5)], bubbles:true }));
+    el.dispatchEvent(new TouchEvent('touchend', { touches:[], changedTouches:[T(y + dist)], bubbles:true })); }, dist);
+  await page.evaluate(() => openEvent()); await page.waitForTimeout(300);
+  await drag(50); await page.waitForTimeout(300); const a = await openIds(page);
+  await drag(200); await page.waitForTimeout(400); const b = await openIds(page);
+  check('창을 아래로 끌어 닫기', a.length === 1 && b.length === 0, { a, b });
+  check('오류 없음 (끌어 닫기)', !errs.length, errs);
   await ctx.close();
 });
 await browser.close();
